@@ -14,8 +14,8 @@ public final class Caching {
 		return handler.register(holder);
 	}
 	
-	public static boolean register(CacheHolder holder, int intervall) {
-		return handler.register(holder, intervall);
+	public static boolean register(CacheHolder holder, int interval) {
+		return handler.register(holder, interval);
 	}
 	
 	public static boolean unregister(CacheHolder holder) {
@@ -27,17 +27,17 @@ public final class Caching {
 	}
 	
 	/**
-	 * {@link CacheHandler#getDefaultIntervall()}
+	 * {@link CacheHandler#getDefaultInterval()}
 	 */
-	public static long getDefaultIntervall() {
-		return handler.getDefaultIntervall();
+	public static long getDefaultInterval() {
+		return handler.getDefaultInterval();
 	}
 	
 	/**
-	 * {@link CacheHandler#setDefaultIntervall(int)}
+	 * {@link CacheHandler#setDefaultInterval(int)}
 	 */
-	public static void setDefaultIntervall(int intervall) {
-		handler.setDefaultIntervall(intervall);
+	public static void setDefaultInterval(int interval) {
+		handler.setDefaultInterval(interval);
 	}
 	
 	@InternalAPI

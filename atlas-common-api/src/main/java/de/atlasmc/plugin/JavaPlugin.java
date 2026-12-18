@@ -7,9 +7,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 
-import de.atlasmc.Atlas;
 import de.atlasmc.NamespacedKey;
-import de.atlasmc.event.HandlerList;
 import de.atlasmc.event.Listener;
 import de.atlasmc.log.Log;
 import de.atlasmc.util.annotation.InternalAPI;
@@ -20,17 +18,23 @@ public class JavaPlugin implements Plugin {
 	private Log logger;
 	private List<String> author;
 	private String description;
-	private boolean loaded;
-	private boolean enabled;
+	private volatile PluginState state = PluginState.CREATED;
 	
 	protected JavaPlugin() {
 		// override as needed
 	}
 	
 	@Override
-	public final void load() {
-		if (isLoaded())
+	public final synchronized void load() {
+		switch (state) {
+		case CREATED, UNLOADED:
+			break;
+		case LOADING, UNLOADING, DESTROYED:
+			throw new IllegalStateException("Plugin can not be loaded in state: " + state);
+		default: // already loaded
 			return;
+		}
+		state = PluginState.LOADING;
 		var handlers = PluginLifecycleHandler.REGISTRY_KEY.get().entries();
 		for (var entry : handlers) {
 			try {
@@ -40,15 +44,20 @@ public class JavaPlugin implements Plugin {
 			}
 		}
 		onLoad();
-		loaded = true;
+		state = PluginState.LOADED;
 	}
 
 	@Override
-	public final void enable() {
-		if (isEnabled())
+	public final synchronized void enable() {
+		switch (state) {
+		case LOADED, DISABLED:
+			break;
+		case ENABLED:
 			return;
-		if (!isLoaded())
-			throw new IllegalStateException("Plugin has to be loaded first!");
+		default:
+			throw new IllegalStateException("Plugin can not be enabled in state: " + state);
+		}
+		state = PluginState.ENABLING;
 		var handlers = PluginLifecycleHandler.REGISTRY_KEY.get().entries();
 		for (var entry : handlers) {
 			try {
@@ -58,13 +67,20 @@ public class JavaPlugin implements Plugin {
 			}
 		}
 		onEnable();
-		enabled = true;
+		state = PluginState.ENABLED;
 	}
 
 	@Override
-	public final void disable() {
-		if (!isEnabled())
+	public final synchronized void disable() {
+		switch (state) {
+		case ENABLING, ENABLED, DISABLING: // also cleans up failed transitions
+			break;
+		case DESTROYED:
+			throw new IllegalStateException("Plugin can not be disabled in state: " + state);
+		default: // not enabled
 			return;
+		}
+		state = PluginState.DISABLING;
 		onDisable();
 		var handlers = PluginLifecycleHandler.REGISTRY_KEY.get().entries();
 		for (var entry : handlers) {
@@ -74,15 +90,20 @@ public class JavaPlugin implements Plugin {
 				logger.error("Error in lifecyclehandler onDisable: " + entry.key(), e);
 			}
 		}
-		enabled = false;
+		state = PluginState.DISABLED;
 	}
 
 	@Override
-	public final void unload() {
-		if (!isLoaded())
+	public final synchronized void unload() {
+		switch (state) {
+		case LOADING, LOADED, DISABLING, DISABLED, UNLOADING: // also cleans up failed transitions
+			break;
+		case CREATED, UNLOADED: // not loaded
 			return;
-		if (isEnabled())
-			throw new IllegalStateException("Plugin has the be disabled first!");
+		default:
+			throw new IllegalStateException("Plugin can not be unloaded in state: " + state + " (disable first)");
+		}
+		state = PluginState.UNLOADING;
 		onUnload();
 		var handlers = PluginLifecycleHandler.REGISTRY_KEY.get().entries();
 		for (var entry : handlers) {
@@ -92,9 +113,22 @@ public class JavaPlugin implements Plugin {
 				logger.error("Error in lifecyclehandler onUnload: " + entry.key(), e);
 			}
 		}
-		loaded = false;
+		state = PluginState.UNLOADED;
 	}
-	
+
+	@Override
+	public final synchronized void destroy() {
+		switch (state) {
+		case CREATED, LOADING, UNLOADING, UNLOADED:
+			break;
+		case DESTROYED:
+			return;
+		default:
+			throw new IllegalStateException("Plugin can not be destroyed in state: " + state + " (unload first)");
+		}
+		state = PluginState.DESTROYED;
+	}
+
 	/**
 	 * Override to get notified when this Plugin should perform a internal reload.
 	 */
@@ -156,13 +190,8 @@ public class JavaPlugin implements Plugin {
 	}
 
 	@Override
-	public final boolean isLoaded() {
-		return loaded;
-	}
-
-	@Override
-	public final boolean isEnabled() {
-		return enabled;
+	public final PluginState getState() {
+		return state;
 	}
 
 	@InternalAPI
@@ -234,8 +263,14 @@ public class JavaPlugin implements Plugin {
 	}
 	
 	protected void unloadHandle(PluginHandle handle) {
-		HandlerList.unregisterListenerGlobal(handle);
-		Atlas.getScheduler().removeTasks(handle);
+		var handlers = PluginLifecycleHandler.REGISTRY_KEY.get().entries();
+		for (var entry : handlers) {
+			try {
+				entry.value().onUnloadHandle(handle);
+			} catch(Exception e) {
+				logger.error("Error in lifecyclehandler onUnloadHandle: " + entry.key(), e);
+			}
+		}
 	}
 
 	@Override

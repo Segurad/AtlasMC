@@ -1,6 +1,7 @@
 site_name: AtlasMC Docs
 theme:
   name: material
+  variant: classic # Zensical: keep the Material for MkDocs look
   favicon: images/atlas.png
   logo: images/atlas.png
   features:

@@ -11,16 +11,22 @@ import de.atlasmc.io.PacketChunker;
 import de.atlasmc.io.Protocol;
 import de.atlasmc.io.ProtocolException;
 import de.atlasmc.log.Log;
+import de.atlasmc.util.annotation.NotNull;
 import de.atlasmc.util.codec.CodecContext;
 
 public abstract class AbstractConnectionHandler implements ConnectionHandler {
 
+	@NotNull
 	protected final Log log;
+	@NotNull
 	protected volatile Protocol protocol;
+	@NotNull
 	protected final DefaultPacketListenerPipeline inboundListeners;
+	@NotNull
 	protected final DefaultPacketListenerPipeline outboundPipeline;
 	protected volatile int compressionThreshold;
 	private volatile IOExceptionHandler errHandler = IOExceptionHandler.LOG_ONLY;
+	@NotNull
 	protected final Queue<Packet> syncPacketQueue;
 	protected boolean syncPacketHandling;
 	

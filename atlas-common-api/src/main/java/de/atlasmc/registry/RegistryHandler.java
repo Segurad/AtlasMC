@@ -1,6 +1,7 @@
 package de.atlasmc.registry;
 
 import de.atlasmc.NamespacedKey;
+import de.atlasmc.plugin.Plugin;
 import de.atlasmc.plugin.PluginHandle;
 import de.atlasmc.registry.RegistryHolder.Target;
 import de.atlasmc.util.annotation.NotNull;
@@ -31,7 +32,9 @@ public interface RegistryHandler {
 
 	boolean registerRegistry(Registry<?> registry);
 	
-	boolean removePluginEntries(PluginHandle plugin);
+	boolean removeAllPluginEntries(Plugin plugin);
+	
+	boolean removeAllPluginHandleEntries(PluginHandle plugin);
 
 	@NotNull
 	NamespacedKey getRegistryKey(Class<?> clazz);

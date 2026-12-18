@@ -6,37 +6,59 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-import de.atlasmc.NamespacedKey;
 import de.atlasmc.plugin.PrototypePlugin;
+import de.atlasmc.util.annotation.NotNull;
 
 final class CoreRegisteredPlugin {
 	
+	@NotNull
 	public final PrototypePlugin prototype;
-	public final NamespacedKey repoEntry;
+	@NotNull
 	private final CorePluginManager manager;
+	/**
+	 * Plugins this Plugins depends on
+	 */
+	@NotNull
 	private final Set<CoreRegisteredPlugin> dependencies;
+	/**
+	 * Plugins that depend on this plugin
+	 */
+	@NotNull
 	private final Set<CoreRegisteredPlugin> depending;
+	/**
+	 * Objects that lock this Plugin
+	 */
+	@NotNull
 	private final List<CorePluginLock> locks;
+	
 	private volatile boolean keepLoaded;
+	/**
+	 * Whether or not this plugin is currently unloaded, new locks are rejected while unloading.
+	 * Guarded by this.
+	 */
+	private boolean unloading;
 
-	public CoreRegisteredPlugin(CorePluginManager manager, PrototypePlugin prototype, NamespacedKey repoEntry) {
+	public CoreRegisteredPlugin(CorePluginManager manager, PrototypePlugin prototype) {
 		this.manager = Objects.requireNonNull(manager, "manager");
 		this.prototype = Objects.requireNonNull(prototype, "prototype");
 		this.dependencies = ConcurrentHashMap.newKeySet();
 		this.depending = ConcurrentHashMap.newKeySet();
 		this.locks = new CopyOnWriteArrayList<>();
-		this.repoEntry = repoEntry;
 	}
 	
 	public void addDependency(CoreRegisteredPlugin plugin) {
+		if (plugin == this)
+			return;
 		dependencies.add(plugin);
-		plugin.depending.add(plugin);
+		plugin.depending.add(this);
 	}
 	
 	public void removeDependency(CoreRegisteredPlugin plugin) {
+		if (plugin == this)
+			return;
 		if (!dependencies.remove(plugin))
 			return;
-		if (plugin.depending.remove(plugin))
+		if (plugin.depending.remove(this))
 			plugin.checkPluginDeath();
 	}
 	
@@ -53,7 +75,34 @@ final class CoreRegisteredPlugin {
 		checkPluginDeath();
 	}
 
+	/**
+	 * Marks this plugin as unloading if it is not alive or the unload is forced.
+	 * While unloading new locks are rejected.
+	 * @param force whether or not the unload is forced
+	 * @return true if the unload may proceed
+	 */
+	synchronized boolean beginUnload(boolean force) {
+		if (!force && isAlive())
+			return false;
+		unloading = true;
+		return true;
+	}
+
+	/**
+	 * Called if a unload failed and the plugin remains registered
+	 */
+	synchronized void endUnload() {
+		unloading = false;
+	}
+
+	/**
+	 * Locks this plugin with the given lock
+	 * @param lock to add
+	 * @return true if locked, false if the plugin is unloading
+	 */
 	public synchronized boolean lock(Object lock) {
+		if (unloading)
+			return false;
 		final int size = locks.size();
 		for (int i = 0; i < size; i++) {
 			CorePluginLock pluginLock = locks.get(i);
@@ -67,17 +116,16 @@ final class CoreRegisteredPlugin {
 
 	public synchronized boolean unlock(Object lock) {
 		final int size = locks.size();
-		boolean result = false;
 		for (int i = 0; i < size; i++) {
 			CorePluginLock pluginLock = locks.get(i);
 			if (!pluginLock.refersTo(lock))
 				continue;
 			locks.remove(i);
 			pluginLock.clear();
-			result = true;
+			checkPluginDeath();
+			return true;
 		}
-		checkPluginDeath();
-		return result;
+		return false;
 	}
 	
 	/**
@@ -89,12 +137,16 @@ final class CoreRegisteredPlugin {
 		checkPluginDeath();
 	}
 	
-	public boolean hasLocks() {
-		return locks.isEmpty();
+	/**
+	 * Returns a snapshot of the plugins that depend on this plugin
+	 * @return depending plugins
+	 */
+	public List<CoreRegisteredPlugin> getDepending() {
+		return List.copyOf(depending);
 	}
-	
+
 	public boolean hasDependingPlugins() {
-		return depending.isEmpty();
+		return !depending.isEmpty();
 	}
 	
 	public boolean isAlive() {
@@ -116,6 +168,16 @@ final class CoreRegisteredPlugin {
 
 	public boolean isLocked() {
 		return !locks.isEmpty();
+	}
+	
+	public boolean isLocked(Object lock) {
+		if (locks.isEmpty())
+			return false;
+		for (var pluginLock : locks) {
+			if (pluginLock.refersTo(lock))
+				return true;
+		}
+		return false;
 	}
 
 	public int lockCount() {

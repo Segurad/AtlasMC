@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 import de.atlasmc.log.Logging;
-import de.atlasmc.tick.TickingThread;
+import de.atlasmc.threads.TickingThread;
 
 public class ThreadWatchdog extends TickingThread {
 

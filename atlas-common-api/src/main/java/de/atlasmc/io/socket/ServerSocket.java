@@ -66,8 +66,12 @@ public class ServerSocket implements Closeable {
 			logger.warn("Configured channel type not available: " + type + " defaulting to: " + defaultType);
 			type = defaultType;
 		}
-		bossGroup = new MultiThreadIoEventLoopGroup(config.getBossThreads(), type.getDefaultFactory());
-		workerGroup = new MultiThreadIoEventLoopGroup(config.getWorkerThreads(), type.getDefaultFactory());
+		bossGroup = new MultiThreadIoEventLoopGroup(
+				config.getBossThreads(),
+				type.getDefaultFactory());
+		workerGroup = new MultiThreadIoEventLoopGroup(
+				config.getWorkerThreads(),
+				type.getDefaultFactory());
 		ServerBootstrap b = new ServerBootstrap();
 		b.group(bossGroup, workerGroup);
 		b.channel(type.getServerSocketChannelClass());

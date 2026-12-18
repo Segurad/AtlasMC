@@ -41,6 +41,15 @@ public interface RepositoryEntry extends Namespaced {
 	boolean isDirectory();
 	
 	/**
+	 * Returns the path of this entries root relative to its namespace.
+	 * The root is the single file of this entry or the directory containing all files if {@link #isDirectory()}.
+	 * Copying this entry with {@link #copyTo(File)} will place the root relative to the destination.
+	 * @return root path
+	 */
+	@NotNull
+	String getRoot();
+	
+	/**
 	 * Copies all files of this entry to the given destination.
 	 * The destination must be a directory.
 	 * Existing files will not be overwritten.

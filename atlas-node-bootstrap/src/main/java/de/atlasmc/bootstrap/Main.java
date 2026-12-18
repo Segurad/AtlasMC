@@ -25,6 +25,7 @@ import de.atlasmc.core.datarepository.CoreCacheRepository;
 import de.atlasmc.core.datarepository.CoreDataRepositoryHandler;
 import de.atlasmc.core.datarepository.CoreLocalRepository;
 import de.atlasmc.core.log.CoreLogHandler;
+import de.atlasmc.core.monitoring.CoreResourceLeakMonitor;
 import de.atlasmc.core.plugin.CoreJavaPluginLoader;
 import de.atlasmc.core.plugin.CorePluginManager;
 import de.atlasmc.core.registry.CoreRegistryHandler;
@@ -34,6 +35,7 @@ import de.atlasmc.event.HandlerList;
 import de.atlasmc.event.command.CommandEvent;
 import de.atlasmc.log.Log;
 import de.atlasmc.log.Logging;
+import de.atlasmc.monitoring.ResourceLeaks;
 import de.atlasmc.plugin.AtlasCorePlugin;
 import de.atlasmc.plugin.Plugin;
 import de.atlasmc.plugin.PluginManager;
@@ -43,7 +45,7 @@ import de.atlasmc.plugin.startup.StartupFinalizedEvent;
 import de.atlasmc.plugin.startup.StartupHandlerRegisterProcessor;
 import de.atlasmc.plugin.startup.StartupStageHandler;
 import de.atlasmc.registry.Registries;
-import de.atlasmc.tick.AtlasThread;
+import de.atlasmc.threads.AtlasThread;
 import de.atlasmc.util.FileUtils;
 import de.atlasmc.util.ThreadWatchdog;
 import de.atlasmc.util.concurrent.future.Future;
@@ -94,6 +96,7 @@ public class Main {
 		log.info("OS-Name: {}", System.getProperty("os.name"));
 		ThreadWatchdog.init();
 		Caching.init(new CoreCacheHandler());
+		ResourceLeaks.init(new CoreResourceLeakMonitor(log));
 		if (altWorkDir)
 			log.info("Using alternativ work dir: {}", workDirPath);
 		if (FileUtils.CONFIG_OVERRIDE) {
@@ -115,14 +118,7 @@ public class Main {
 		ChatUtil.init(new CoreChatFactory());
 		Registries.init(new CoreRegistryHandler());
 		
-		final CoreConsoleCommandSender console;
-		try {
-			console = new CoreConsoleCommandSender();
-		} catch (IOException e) {
-			log.error("Error while initializing console sender!", e);
-			System.exit(1);
-			return;
-		}
+		final CoreConsoleCommandSender console = new CoreConsoleCommandSender();
 		
 		PluginManager pluginManager = new CorePluginManager(log);
 		pluginManager.addLoader(new CoreJavaPluginLoader());
@@ -139,7 +135,7 @@ public class Main {
 		.setLogger(log)
 		.setMainThread(new AtlasThread<>("Atlas-Main", 50, log, false, null))
 		.setPluginManager(pluginManager)
-		.setScheduler(new CoreAtlasScheduler())
+		.setScheduler(new CoreAtlasScheduler(Logging.getLogger("Scheduler", "Atlas")))
 		.setWorkDir(workDir)
 		.setSystem(CorePluginManager.SYSTEM)
 		.build();
@@ -202,7 +198,7 @@ public class Main {
 		for (Plugin plugin : plugins) {
 			if (!(plugin instanceof AtlasCorePlugin modul))
 				continue;
-			if (!plugin.isEnabled())
+			if (!plugin.getState().isEnabled())
 				continue;
 			modul.initStartupHandler(context);
 			initStartupHandler(log, context, plugin.getResourceAsStream(StartupHandlerRegisterProcessor.RESOURCE_LOCATION), plugin.getClass().getClassLoader());

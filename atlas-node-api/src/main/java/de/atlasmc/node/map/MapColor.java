@@ -2,11 +2,14 @@ package de.atlasmc.node.map;
 
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.file.Path;
+import java.util.Locale;
+import java.util.Objects;
 
 import de.atlasmc.Color;
+import de.atlasmc.util.annotation.NotNull;
+import de.atlasmc.util.annotation.Nullable;
 import de.atlasmc.node.block.Block;
 import de.atlasmc.node.world.Region;
 import de.atlasmc.node.world.World;
@@ -19,7 +22,9 @@ public final class MapColor {
 			LEVEL_LOW = 0,
 			LEVEL_LOWER = 1,
 			LEVEL_LOWEST = 3;
-	private static final byte[] RGB_TO_COLOR;
+	private static final MapColorCache.Mode CACHE_MODE = MapColorCache.Mode.parse(System.getProperty("de.atlasmc.map.colorCache"));
+	private static final Object CACHE_LOCK = new Object();
+	private static volatile MapColorCache cache;
 	private static final MapColor[] COLORS;
 	public static final MapColor 
 	NONE,
@@ -154,12 +159,6 @@ public final class MapColor {
 		WARPED_STEM = COLORS[226];
 		WARPED_HYPHAE = COLORS[230];
 		WARPED_WART_BLOCK = COLORS[234];
-		boolean useCache = Boolean.parseBoolean(System.getProperty("de.atlasmc.map.useIntToMapColorCache", "true"));
-		if (!useCache) {
-			RGB_TO_COLOR = null;
-		} else {
-			RGB_TO_COLOR = buildRGBToColorCache();
-		}
 	}
 	
 	private final byte level;
@@ -168,7 +167,8 @@ public final class MapColor {
 	private final byte B;
 	private final byte baseID;
 	private final byte ID;
-	
+	private final int argb;
+
 	private MapColor(int r, int g, int b, int level, int id, int bid) {
 		this.R = (byte) r;
 		this.B = (byte) b;
@@ -176,6 +176,16 @@ public final class MapColor {
 		this.level = (byte) level;
 		this.ID = (byte) id;
 		this.baseID = (byte) bid;
+		this.argb = bid == 0 ? 0 : 0xFF000000 | r << 16 | g << 8 | b; // NONE is transparent
+	}
+
+	/**
+	 * Returns the ARGB value of this MapColor.<br>
+	 * The shades of {@link #NONE} are fully transparent (0), all other colors are opaque.
+	 * @return ARGB color
+	 */
+	public int getARGB() {
+		return argb;
 	}
 	
 	/**
@@ -239,7 +249,7 @@ public final class MapColor {
 	 * @return return the Color of this MapColor
 	 */
 	public Color getColor() {
-		return new Color(R, G, B);
+		return new Color(R & 0xFF, G & 0xFF, B & 0xFF);
 	}
 	
 	public static MapData imageToMap(String name, BufferedImage buffimg) {
@@ -247,14 +257,9 @@ public final class MapColor {
 			return null;
 		final int width = buffimg.getWidth();
 		final int height = buffimg.getHeight();
-		final int[] pixels = new int[width*height];
-		buffimg.getRGB(0, 0, buffimg.getWidth(), buffimg.getHeight(), pixels, 0, buffimg.getWidth());
+		final int[] pixels = buffimg.getRGB(0, 0, width, height, null, 0, width);
 		final byte[] map = new byte[width*height];
-		for(int y = 0; y < height; y++) {
-			for (int x = 0; x < width; x++) {
-				map[x+y*width] = matchColor(pixels[x+y*width]);
-			}
-		};
+		matchColors(pixels, map);
 		return new MapData(map, width, height, MapData.SOURCE_IMAGE, name);
 	}
 	
@@ -273,17 +278,124 @@ public final class MapColor {
 	 * @return MapColor ID
 	 */
 	public static byte matchColor(int color) {
-		if ((color & 0xFF000000) > 0x10000000) // alpha > 0x10 = transparent color
+		return matchColor(color, initCache());
+	}
+
+	private static byte matchColor(int color, @Nullable MapColorCache cache) {
+		if ((color >>> 24) < 128) // unsigned alpha, mostly transparent pixels stay transparent
 			return NONE.ID;
-		if (RGB_TO_COLOR != null)
-			return RGB_TO_COLOR[color & 0xFFFFFF];
+		if (cache != null)
+			return cache.matchColor(color);
+		return findNearest(color >> 16 & 0xFF, color >> 8 & 0xFF, color & 0xFF);
+	}
+
+	/**
+	 * Translates ARGB colors to MapColor IDs, see {@link #matchColor(int)}.
+	 * @param colors ARGB colors
+	 * @param dest array for the IDs with at least colors.length elements
+	 * @throws IndexOutOfBoundsException if dest is too small
+	 */
+	public static void matchColors(@NotNull int[] colors, @NotNull byte[] dest) {
+		matchColors(colors, 0, dest, 0, colors.length);
+	}
+
+	/**
+	 * Translates ARGB colors to MapColor IDs, see {@link #matchColor(int)}.
+	 * @param colors ARGB colors
+	 * @param colorsOffset start index in colors
+	 * @param dest array for the IDs
+	 * @param destOffset start index in dest
+	 * @param length number of colors to translate
+	 * @throws IndexOutOfBoundsException if a range is outside its array
+	 */
+	public static void matchColors(@NotNull int[] colors, int colorsOffset, @NotNull byte[] dest, int destOffset, int length) {
+		Objects.checkFromIndexSize(colorsOffset, length, colors.length);
+		Objects.checkFromIndexSize(destOffset, length, dest.length);
+		final MapColorCache cache = initCache();
+		for (int i = 0; i < length; i++)
+			dest[destOffset + i] = matchColor(colors[colorsOffset + i], cache);
+	}
+
+	/**
+	 * Translates MapColor IDs to ARGB colors, see {@link #getARGB()}.
+	 * @param ids MapColor IDs
+	 * @param dest array for the colors with at least ids.length elements
+	 * @throws IndexOutOfBoundsException if dest is too small or an ID is unknown
+	 */
+	public static void toARGB(@NotNull byte[] ids, @NotNull int[] dest) {
+		toARGB(ids, 0, dest, 0, ids.length);
+	}
+
+	/**
+	 * Translates MapColor IDs to ARGB colors, see {@link #getARGB()}.
+	 * @param ids MapColor IDs
+	 * @param idsOffset start index in ids
+	 * @param dest array for the colors
+	 * @param destOffset start index in dest
+	 * @param length number of IDs to translate
+	 * @throws IndexOutOfBoundsException if a range is outside its array or an ID is unknown
+	 */
+	public static void toARGB(@NotNull byte[] ids, int idsOffset, @NotNull int[] dest, int destOffset, int length) {
+		Objects.checkFromIndexSize(idsOffset, length, ids.length);
+		Objects.checkFromIndexSize(destOffset, length, dest.length);
+		for (int i = 0; i < length; i++)
+			dest[destOffset + i] = COLORS[ids[idsOffset + i] & 0xFF].argb;
+	}
+
+	/**
+	 * Returns the cache mode selected by the property {@code de.atlasmc.map.colorCache}.
+	 * @return cache mode
+	 */
+	@NotNull
+	public static MapColorCache.Mode getCacheMode() {
+		return CACHE_MODE;
+	}
+
+	/**
+	 * Returns whether or not the color cache is initialized.<br>
+	 * Always false if the cache mode is {@link MapColorCache.Mode#NONE}.
+	 * @return true if initialized
+	 */
+	public static boolean isCacheInitialized() {
+		return cache != null;
+	}
+
+	/**
+	 * Returns the color cache without initializing it.
+	 * @return cache or null if not initialized or the cache mode is {@link MapColorCache.Mode#NONE}
+	 */
+	@Nullable
+	public static MapColorCache getCache() {
+		return cache;
+	}
+
+	/**
+	 * Initializes the color cache if not already done and returns it.<br>
+	 * Loads the cache file or builds the cache, which can block for several seconds with {@link MapColorCache.Mode#FULL}.
+	 * Otherwise the cache is initialized by the first call of {@link #matchColor(int)}.
+	 * @return cache or null if the cache mode is {@link MapColorCache.Mode#NONE}
+	 */
+	@Nullable
+	public static MapColorCache initCache() {
+		MapColorCache cache = MapColor.cache;
+		if (cache != null || CACHE_MODE == MapColorCache.Mode.NONE)
+			return cache;
+		synchronized (CACHE_LOCK) {
+			cache = MapColor.cache;
+			if (cache == null)
+				MapColor.cache = cache = MapColorCache.loadOrBuild(CACHE_MODE);
+		}
+		return cache;
+	}
+
+	/**
+	 * Returns the ID of the nearest non transparent MapColor by brute force.
+	 */
+	static byte findNearest(int r, int g, int b) {
 		int index = 2;
 		double distance = -1.0;
 		final int length = COLORS.length;
-		final int r = color >> 16 & 0xFF;
-		final int g = color >> 8 & 0xFF;
-		final int b = color & 0xFF;
-		for (int i = 4; i < length; i++) {
+		for (int i = 4; i < length; i++) { // skip the 4 transparent NONE shades
 			final double d = getDistance(r, g, b, COLORS[i]);
 			if (d < distance || distance == -1.0) {
 				distance = d;
@@ -294,21 +406,20 @@ public final class MapColor {
 	}
 	
 	public static BufferedImage mapToImage(MapData data) {
-		if (data == null) return null;
+		if (data == null) 
+			return null;
 		final int width = data.getWidth();
 		final int height = data.getHeight();
-		final byte[] pixels = data.getPixels();
+		final int[] pixels = new int[width*height];
+		toARGB(data.getPixels(), 0, pixels, 0, pixels.length);
 		final BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-		for(int y = 0; y < height; y++) {
-			for (int x = 0; x < width; x++) {
-				img.setRGB(x, y, COLORS[pixels[x+y*width]].getColor().asRGB());
-			}
-		};
+		img.setRGB(0, 0, width, height, pixels, 0, width);
 		return img;
 	}
 	
+	@NotNull
 	public static MapData regionToMap(final Region region, final World world) {
-		if (region == null) return null;
+		Objects.requireNonNull(region, "region");
 		final int width = (int) region.getWidhtX();
 		final int height = (int) region.getWidhtZ();
 		final byte[] map = new byte[width*height];
@@ -362,27 +473,54 @@ public final class MapColor {
 	 * @return distance
 	 */
 	private static double getDistance(int r, int g, int b, MapColor color) {
-		final double deltaR = color.R-r;
-		final double deltaG = color.G-g;
-		final double deltaB = color.B-b;
+		final double deltaR = color.getR()-r;
+		final double deltaG = color.getG()-g;
+		final double deltaB = color.getB()-b;
 		return (deltaR*deltaR)+(deltaG*deltaG)+(deltaB*deltaB);
 	}
 
-	public static void writeIntToMapColorCache(File file) throws IOException {
-		file.mkdirs();
-		if (file.exists())
-			file.delete();
-		FileOutputStream out = new FileOutputStream(file);
-		out.write(RGB_TO_COLOR);
-		out.close();
+	/**
+	 * Generates the RGB to map color cache files.<br>
+	 * Usage: {@code MapColor [quantized|full|all] [output directory]}<br>
+	 * The output directory defaults to {@code <atlas.workDir>/cache/map}.
+	 */
+	public static void main(String[] args) throws IOException {
+		final String mode = args.length > 0 ? args[0].toLowerCase(Locale.ROOT) : "all";
+		final Path dir = args.length > 1 ? Path.of(args[1]) : MapColorCache.getCacheDir();
+		switch (mode) {
+			case "quantized" -> generateCacheFile(dir, MapColorCache.Mode.QUANTIZED);
+			case "full" -> generateCacheFile(dir, MapColorCache.Mode.FULL);
+			case "all" -> {
+				generateCacheFile(dir, MapColorCache.Mode.QUANTIZED);
+				generateCacheFile(dir, MapColorCache.Mode.FULL);
+			}
+			default -> {
+				System.err.println("Usage: MapColor [quantized|full|all] [output directory]");
+				System.exit(1);
+			}
+		}
 	}
 	
-	private static byte[] buildRGBToColorCache() {
-		byte[] cache = new byte[0x1000000];
-		for (int i = 0; i < 0x1000000; i++) {
-			cache[i] = matchColor(i);
-		}
-		return cache;
+	private static void generateCacheFile(Path dir, MapColorCache.Mode mode) throws IOException {
+		System.out.println("Generating " + dir.resolve(mode.getFileName()).toAbsolutePath() + " ...");
+		MapColorCache.generateFile(dir, mode);
+	}
+	
+	/**
+	 * Returns the number of MapColors.
+	 */
+	static int getColorCount() {
+		return COLORS.length;
+	}
+	
+	/**
+	 * Returns a hash of all map color RGB values, used to detect cache files of a different color table.
+	 */
+	static int colorTableHash() {
+		int hash = 1;
+		for (MapColor color : COLORS)
+			hash = 31 * hash + (color.getR() << 16 | color.getG() << 8 | color.getB());
+		return hash;
 	}
 	
 	private static MapColor[] buildMapColors() {
@@ -451,17 +589,13 @@ public final class MapColor {
 		final MapColor[] colors = new MapColor[size*4];
 		for (int i = 0; i < size; i++) {
 			final int j = i;
-			colors[j*4+LEVEL_LOW] = 
-					new MapColor(
-							c[j]*180/255, 
-							c[j+1]*180/255, 
-							c[j+2]*180/255, 
-							LEVEL_LOW, 
-							j*4+LEVEL_LOW, 
-							j);
-			colors[j*4+LEVEL_LOWER] = new MapColor(c[j]*220/255, c[j+1]*220/255, c[j+2]*220/255, LEVEL_LOWER, j*4+LEVEL_LOWER, j);
-			colors[j*4+LEVEL_NORMAL] = new MapColor(c[j], c[j+1], c[j+2], LEVEL_NORMAL, j*4+LEVEL_NORMAL, j);
-			colors[j*4+LEVEL_LOWEST] = new MapColor(c[j]*135/255, c[j+1]*135/255, c[j+2]*135/255, LEVEL_LOWEST, j*4+LEVEL_LOWEST, j);
+			final int r = c[j*3];
+			final int g = c[j*3+1];
+			final int b = c[j*3+2];
+			colors[j*4+LEVEL_LOW] = new MapColor(r*180/255, g*180/255, b*180/255, LEVEL_LOW, j*4+LEVEL_LOW, j);
+			colors[j*4+LEVEL_LOWER] = new MapColor(r*220/255,g*220/255, b*220/255, LEVEL_LOWER, j*4+LEVEL_LOWER, j);
+			colors[j*4+LEVEL_NORMAL] = new MapColor(r, g, b, LEVEL_NORMAL, j*4+LEVEL_NORMAL, j);
+			colors[j*4+LEVEL_LOWEST] = new MapColor(r*135/255, g*135/255, b*135/255, LEVEL_LOWEST, j*4+LEVEL_LOWEST, j);
 		}
 		return colors;
 	}

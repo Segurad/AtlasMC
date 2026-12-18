@@ -17,6 +17,11 @@ public interface LocalRepository extends Repository {
 	 */
 	boolean registerNamespace(String namespace, String path);
 
+	/**
+	 * Returns the entry for the given key. If no entry is found returns null.
+	 * @param key
+	 * @return entry or null
+	 */
 	@Nullable
 	RepositoryEntry getLocalEntry(NamespacedKey key);
 

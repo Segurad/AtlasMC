@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.util.Objects;
 
 import de.atlasmc.io.PacketUtil;
-import de.atlasmc.registry.ProtocolRegistry;
 import de.atlasmc.registry.ProtocolRegistryValue;
 import de.atlasmc.registry.RegistryKey;
 import de.atlasmc.util.codec.CodecContext;
@@ -21,8 +20,7 @@ public class RegistryValueMetaType<T extends ProtocolRegistryValue> extends Meta
 
 	@Override
 	public T read(ByteBuf in, CodecContext context) throws IOException {
-		ProtocolRegistry<T> registry = (ProtocolRegistry<T>) this.registry.get();
-		return registry.getByID(PacketUtil.readVarInt(in));
+		return registry.getValueSafe(PacketUtil.readVarInt(in));
 	}
 
 	@Override

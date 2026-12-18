@@ -385,7 +385,7 @@ public class CoreSQLPermissionManager extends CoreAbstractPermissionManager impl
 		return group;
 	}
 
-	private PermissionContext internalLoadContext(final Connection con, final @NotNull int id) throws SQLException {
+	private PermissionContext internalLoadContext(final Connection con, final int id) throws SQLException {
 		String key;
 		String value;
 		// load ctx key and value

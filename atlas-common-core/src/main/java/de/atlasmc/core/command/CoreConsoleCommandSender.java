@@ -1,7 +1,6 @@
 package de.atlasmc.core.command;
 
 import java.io.Console;
-import java.io.IOException;
 import java.util.Scanner;
 
 import de.atlasmc.chat.Chat;
@@ -16,7 +15,7 @@ public class CoreConsoleCommandSender implements ConsoleCommandSender {
 	private final Scanner scanner;
 	private volatile boolean colorConsole = true;
 	
-	public CoreConsoleCommandSender() throws IOException {
+	public CoreConsoleCommandSender() {
 		this.console = System.console();
 		if (console == null) {
 			this.scanner = new Scanner(System.in);
@@ -27,34 +26,55 @@ public class CoreConsoleCommandSender implements ConsoleCommandSender {
 	
 	@Override
 	public String readLine() {
-		return console != null ? console.readLine() : scanner.nextLine();
+		return console != null ? console.readLine() : scannerReadLine(null);
 	}
 	
+	/**
+	 * Reads a line without echoing the input if a console is present.
+	 * The mask character can not be displayed by the system console and is ignored.
+	 */
 	@Override
 	public String readLine(String prompt, Character mask) {
 		if (console == null)
-			return scanner.nextLine();
-		char[] rawPW = console.readPassword(prompt);
+			return scannerReadLine(prompt);
+		char[] rawPW = console.readPassword("%s", prompt);
 		if (rawPW == null)
-			return "";
+			return null;
 		return new String(rawPW);
 	}
 	
 	@Override
 	public String readLine(String prompt) {
 		if (console == null)
-			return scanner.nextLine();
-		return console.readLine(prompt);
+			return scannerReadLine(prompt);
+		return console.readLine("%s", prompt);
 	}
 	
+	/**
+	 * Reads a line without echoing the input if a console is present.
+	 * The mask character can not be displayed by the system console and is ignored.
+	 */
 	@Override
 	public String readLine(Character mask) {
 		if (console == null)
-			return scanner.nextLine();
+			return scannerReadLine(null);
 		char[] rawPW = console.readPassword();
 		if (rawPW == null)
-			return "";
+			return null;
 		return new String(rawPW);
+	}
+	
+	/**
+	 * Reads a line from the scanner
+	 * @param prompt to print or null
+	 * @return line or null if the end of the input is reached
+	 */
+	private synchronized String scannerReadLine(String prompt) {
+		if (prompt != null) {
+			System.out.print(prompt);
+			System.out.flush();
+		}
+		return scanner.hasNextLine() ? scanner.nextLine() : null;
 	}
 	
 	@Override

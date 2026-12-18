@@ -20,11 +20,14 @@ public interface PluginManager {
 	 * @param lock to keep the Plugin alive
 	 * @return Plugin or null if not successful
 	 */
-	Future<Plugin> loadPlugin(File file, Object lock);
+	@NotNull
+	Future<Plugin> loadPlugin(@NotNull File file, @Nullable Object lock);
 	
-	Future<Plugin> loadRepoPlugin(NamespacedKey entry, Object lock);
+	@NotNull
+	Future<Plugin> loadRepoPlugin(@NotNull NamespacedKey entry, @Nullable Object lock);
 	
-	default List<Future<Plugin>> loadPlugins(File directory) {
+	@NotNull
+	default List<Future<Plugin>> loadPlugins(@NotNull File directory) {
 		return loadPlugins(directory, null);
 	}
 	
@@ -35,11 +38,14 @@ public interface PluginManager {
 	 * @return List of Plugins that are successfully loaded
 	 * @see #loadPlugins(File)
 	 */
-	List<Future<Plugin>> loadPlugins(File directory, Object lock);
+	@NotNull
+	List<Future<Plugin>> loadPlugins(@NotNull File directory, @Nullable Object lock);
 	
-	List<Future<Plugin>> loadPlugins(Collection<File> files, Object lock);
+	@NotNull
+	List<Future<Plugin>> loadPlugins(@NotNull Collection<File> files, @Nullable Object lock);
 	
-	List<Future<Plugin>> loadRepoPlugins(Collection<NamespacedKey> entries, Object lock);
+	@NotNull
+	List<Future<Plugin>> loadRepoPlugins(@NotNull Collection<NamespacedKey> entries, @Nullable Object lock);
 	
 	/**
 	 * Unloads the given Plugin and removes it from this PluginManager.
@@ -48,7 +54,8 @@ public interface PluginManager {
 	 * @param force if the Plugin should be force unloaded
 	 * @return true if success
 	 */
-	Future<Boolean> unloadPlugin(Plugin plugin, boolean force);
+	@NotNull
+	Future<Boolean> unloadPlugin(@NotNull Plugin plugin, boolean force);
 	
 	/**
 	 * Sets a lock to the Plugin to keep it alive.
@@ -58,25 +65,38 @@ public interface PluginManager {
 	 * @param plugin
 	 * @param lock
 	 */
-	boolean lockPlugin(Plugin plugin, Object lock);
+	boolean lockPlugin(@NotNull Plugin plugin, @NotNull Object lock);
 	
-	boolean unlockPlugin(Plugin plugin, Object lock);
+	boolean unlockPlugin(@NotNull Plugin plugin, @NotNull Object lock);
 	
-	boolean isLocked(Plugin plugin);
+	/**
+	 * Checks whether the plugin is locked or not
+	 * @param plugin
+	 * @return true if locked
+	 */
+	boolean isLocked(@NotNull Plugin plugin);
+	
+	/**
+	 * Checks whether or not the plugin is locked by the given lock
+	 * @param plugin
+	 * @param lock
+	 * @return locked
+	 */
+	boolean isLocked(@NotNull Plugin plugin, @NotNull Object lock);
 	
 	/**
 	 * Clears all locks for the given Plugin and returns the number of locks cleared.
 	 * @param plugin
 	 * @return cleared count
 	 */
-	int clearLocks(Plugin plugin);
+	int clearLocks(@NotNull Plugin plugin);
 	
 	/**
 	 * Returns the number of active locks.
 	 * @param plugin
 	 * @return lock count
 	 */
-	int lockCount(Plugin plugin);
+	int lockCount(@NotNull Plugin plugin);
 	
 	/**
 	 * Whether or not this Plugin is kept loaded event if no locks are set
@@ -96,7 +116,7 @@ public interface PluginManager {
 	Collection<Plugin> getPlugins();
 	
 	@Nullable
-	Plugin getPlugin(String name);
+	Plugin getPlugin(@NotNull String name);
 	
 	/**
 	 * Returns a collection containing all PluginLoaders
@@ -110,14 +130,14 @@ public interface PluginManager {
 	 * @param loader
 	 * @return success
 	 */
-	boolean addLoader(PluginLoader loader);
+	boolean addLoader(@NotNull PluginLoader loader);
 	
 	/**
 	 * Removes a PluginLoader
 	 * @param loader
 	 * @return success
 	 */
-	boolean removeLoader(PluginLoader loader);
+	boolean removeLoader(@NotNull PluginLoader loader);
 
 	/**
 	 * Returns the number of Plugins registered on this PluginManager
@@ -132,10 +152,10 @@ public interface PluginManager {
 	@NotNull
 	Set<NamespacedKey> getFeatures();
 	
-	boolean hasFeature(NamespacedKey feature);
+	boolean hasFeature(@NotNull NamespacedKey feature);
 	
-	void addFeature(NamespacedKey feature);
+	boolean addFeature(@NotNull NamespacedKey feature);
 
-	boolean removeFeature(NamespacedKey feature);
+	boolean removeFeature(@NotNull NamespacedKey feature);
 	
 }

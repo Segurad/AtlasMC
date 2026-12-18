@@ -4,11 +4,10 @@ import de.atlasmc.nbt.codec.field.NBTCompoundField;
 import de.atlasmc.nbt.codec.field.NBTCompoundFieldBuilder;
 import de.atlasmc.nbt.codec.field.NBTField;
 import de.atlasmc.util.AtlasUtil;
-import de.atlasmc.util.Builder;
 import de.atlasmc.util.annotation.NotNull;
 import de.atlasmc.util.function.ToBooleanFunction;
 
-public class NBTCodecBuilder<T> extends AbstractCodecBuilder<T, NBTCodecBuilder<T>> implements AbstractNBTCompoundFieldBuilder<T, NBTCodecBuilder<T>>, Builder<NBTCodec<T>> {
+public class NBTCodecBuilder<T> extends AbstractCodecBuilder<T, NBTCodecBuilder<T>> implements AbstractNBTCompoundFieldBuilder<T, NBTCodecBuilder<T>> {
 	
 	private Boolean isField;
 	

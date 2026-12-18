@@ -6,6 +6,7 @@ import java.util.concurrent.locks.ReentrantLock;
 
 import de.atlasmc.NamespacedKey;
 import de.atlasmc.core.plugin.CorePluginManager;
+import de.atlasmc.plugin.Plugin;
 import de.atlasmc.plugin.PluginHandle;
 import de.atlasmc.registry.Registry;
 import de.atlasmc.registry.RegistryHandler;
@@ -52,31 +53,27 @@ public class CoreRegistryHandler implements RegistryHandler {
 		try {
 			rawRegistry = checkPresentRegistry(key, clazz, target);
 			if (rawRegistry != null) {
-				modifyLock.unlock();
 				@SuppressWarnings("unchecked")
 				T registry = (T) rawRegistry;
 				return registry;
 			}
-		} catch(Exception e) {
+			switch (target) {
+			case INSTANCE:
+				rawRegistry = new CoreInstanceRegistry<>(key, clazz);
+				break;
+			case CLASS:
+				rawRegistry = new CoreClassRegistry<>(key, clazz);
+				break;
+			case PROTOCOL:
+				rawRegistry = new CoreProtocolRegistry<>(key, clazz);
+				break;
+			default:
+				throw new IllegalStateException("Unhandled target value: " + target);
+			}
+			registries.register(CorePluginManager.SYSTEM, key, rawRegistry);
+		} finally {
 			modifyLock.unlock();
-			throw e;
 		}
-		switch (target) {
-		case INSTANCE:
-			rawRegistry = new CoreInstanceRegistry<>(key, clazz);
-			break;
-		case CLASS:
-			rawRegistry = new CoreClassRegistry<>(key, clazz);
-			break;
-		case PROTOCOL:
-			rawRegistry = new CoreProtocolRegistry<>(key, clazz);
-			break;
-		default:
-			modifyLock.unlock();
-			throw new IllegalStateException("Unhandled target value: " + target);
-		}
-		registries.register(CorePluginManager.SYSTEM, key, rawRegistry);
-		modifyLock.unlock();
 		@SuppressWarnings("unchecked")
 		T registry = (T) rawRegistry;
 		return registry;
@@ -131,12 +128,14 @@ public class CoreRegistryHandler implements RegistryHandler {
 		if (registries.get(key) != null)
 			return false;
 		modifyLock.lock();
-		if (registries.get(key) != null) {
+		try {
+			if (registries.get(key) != null) {
+				return false;
+			}
+			this.registries.register(CorePluginManager.SYSTEM, key, registry);
+		} finally {
 			modifyLock.unlock();
-			return false;
 		}
-		this.registries.register(CorePluginManager.SYSTEM, key, registry);
-		modifyLock.unlock();
 		return true;
 	}
 
@@ -147,17 +146,26 @@ public class CoreRegistryHandler implements RegistryHandler {
 		RegistryHolder holder = clazz.getAnnotation(RegistryHolder.class);
 		if (holder == null)
 			throw new IllegalArgumentException("Class does not contain  RegistryHolder annotation: " + clazz.getName());
-		NamespacedKey key = NamespacedKey.of(holder.key());
-		return createRegistry(key, clazz, holder.target());
+		return createRegistry(getRegistryKey(clazz), clazz, holder.target());
 	}
 
 	@Override
-	public boolean removePluginEntries(PluginHandle plugin) {
-		if (plugin == null)
-			throw new IllegalArgumentException("Plugin can not be null!");
+	public boolean removeAllPluginEntries(Plugin plugin) {
+		Objects.requireNonNull(plugin, "plugin");
 		boolean changes = false;
 		for (@SuppressWarnings("rawtypes") Registry reg : registries.values()) {
-			if (reg.removePluginEntries(plugin))
+			if (reg.unregisterPlugin(plugin))
+				changes = true;
+		}
+		return changes;
+	}
+	
+	@Override
+	public boolean removeAllPluginHandleEntries(PluginHandle plugin) {
+		Objects.requireNonNull(plugin, "plugin");
+		boolean changes = false;
+		for (@SuppressWarnings("rawtypes") Registry reg : registries.values()) {
+			if (reg.unregisterPluginHandle(plugin))
 				changes = true;
 		}
 		return changes;

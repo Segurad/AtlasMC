@@ -1,0 +1,42 @@
+name: atlas
+
+services:
+  # one-shot build/test container: docker compose run --rm build mvn ...
+  build:
+    build: .
+    working_dir: /workspace
+    volumes:
+      - ..:/workspace
+      - m2:/root/.m2
+    profiles: [tools]
+
+  # VS Code / IntelliJ dev container target
+  dev:
+    build: .
+    working_dir: /workspace
+    command: sleep infinity
+    volumes:
+      - ..:/workspace
+      - m2:/root/.m2
+    profiles: [dev]
+
+  mariadb:
+    image: mariadb:11.4          # LTS
+    environment:
+      MARIADB_DATABASE: atlas
+      MARIADB_USER: atlas
+      MARIADB_PASSWORD: atlas
+      MARIADB_ROOT_PASSWORD: root
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  m2:
+  db:

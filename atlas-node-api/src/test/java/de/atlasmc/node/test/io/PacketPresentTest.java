@@ -26,47 +26,47 @@ public class PacketPresentTest {
 
 	@Test
 	public void testProtocolPlayConsistensy() throws Exception {
-		testConsistensy(PacketPlay.class, "de.atlasmc.io.protocol.play");
+		testConsistensy(PacketPlay.class, "de.atlasmc.node.io.protocol.play");
 	}
 	
 	@Test
 	public void testProtocolStatusConsistensy() throws Exception {
-		testConsistensy(PacketStatus.class, "de.atlasmc.io.protocol.status");
+		testConsistensy(PacketStatus.class, "de.atlasmc.node.io.protocol.status");
 	}
 	
 	@Test
 	public void testProtocolLoginConsistensy() throws Exception {
-		testConsistensy(PacketLogin.class, "de.atlasmc.io.protocol.login");
+		testConsistensy(PacketLogin.class, "de.atlasmc.node.io.protocol.login");
 	}
 	
 	@Test
 	public void testProtocolConfigurationConsistensy() throws Exception {
-		testConsistensy(PacketConfiguration.class, "de.atlasmc.io.protocol.configuration");
+		testConsistensy(PacketConfiguration.class, "de.atlasmc.node.io.protocol.configuration");
 	}
 	
 	@Test
 	public void testProtocolPlayPresent() throws Exception {
-		testPresent("de.atlasmc.io.protocol.play", "/minecraft/protocol/play_serverbound.json", "/minecraft/protocol/play_clientbound.json");
+		testPresent("de.atlasmc.node.io.protocol.play", "/minecraft/protocol/play_serverbound.json", "/minecraft/protocol/play_clientbound.json");
 	}
 	
 	@Test
 	public void testProtocolStatusPresent() throws Exception {
-		testPresent("de.atlasmc.io.protocol.status", "/minecraft/protocol/status_serverbound.json", "/minecraft/protocol/status_clientbound.json");
+		testPresent("de.atlasmc.node.io.protocol.status", "/minecraft/protocol/status_serverbound.json", "/minecraft/protocol/status_clientbound.json");
 	}
 	
 	@Test
 	public void testProtocolLoginPresent() throws Exception {
-		testPresent("de.atlasmc.io.protocol.login", "/minecraft/protocol/login_serverbound.json", "/minecraft/protocol/login_clientbound.json");
+		testPresent("de.atlasmc.node.io.protocol.login", "/minecraft/protocol/login_serverbound.json", "/minecraft/protocol/login_clientbound.json");
 	}
 	
 	@Test
 	public void testProtocolConfigurationPresent() throws Exception {
-		testPresent("de.atlasmc.io.protocol.configuration", "/minecraft/protocol/configuration_serverbound.json", "/minecraft/protocol/configuration_clientbound.json");
+		testPresent("de.atlasmc.node.io.protocol.configuration", "/minecraft/protocol/configuration_serverbound.json", "/minecraft/protocol/configuration_clientbound.json");
 	}
 	
 	private void testPresent(String pathToPacketPackage, String inDefinition, String outDefinition) throws Exception {
-		Map<String, Integer> in = readPacketDefinitons(inDefinition);
-		Map<String, Integer> out = readPacketDefinitons(outDefinition);
+		Map<String, Integer> in = readPacketDefinitions(inDefinition);
+		Map<String, Integer> out = readPacketDefinitions(outDefinition);
 		LinkedList<Throwable> errors = new LinkedList<>();
 		ReflectionUtil.getClassesInPacket(pathToPacketPackage, (packetClass) -> {
 			DefaultPacketID annotation = packetClass.getAnnotation(DefaultPacketID.class);
@@ -107,7 +107,7 @@ public class PacketPresentTest {
 		throw new MultipleFailuresError("Failed to verify all packets in package " + pathToPacketPackage, errors);
 	}
 	
-	private Map<String, Integer> readPacketDefinitons(String path) throws IOException {
+	private Map<String, Integer> readPacketDefinitions(String path) throws IOException {
 		Map<String, Integer> definitions = new HashMap<>();
 		JsonReader reader = AtlasTest.getJsonResourceReader(path);
 		reader.beginObject();

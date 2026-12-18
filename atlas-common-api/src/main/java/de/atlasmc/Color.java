@@ -11,7 +11,6 @@ import de.atlasmc.nbt.codec.CodecTags;
 import de.atlasmc.nbt.codec.NBTCodec;
 import de.atlasmc.nbt.io.NBTReader;
 import de.atlasmc.nbt.io.NBTWriter;
-import de.atlasmc.util.annotation.Nullable;
 import de.atlasmc.util.annotation.ThreadSafe;
 import de.atlasmc.util.codec.CodecContext;
 
@@ -66,23 +65,23 @@ public final class Color implements ColorValue {
 	public static final StreamCodec<Color> STREAM_CODEC = StreamCodec.intToObject(Color.class, Color::fromRGB, Color::asRGB);
 	
 	public static final Color 
-	BLACK = new Color("BLACK", 0x00, 0x00, 0x00), 
-	AQUA = new Color("AQUA", 0x00, 0xFF, 0xFF), 
-	BLUE = new Color("BLUE", 0x00, 0x00, 0xFF),
-	FUCHSIA = new Color("FUCHSIA", 0xFF, 0x00, 0xFF), 
-	GRAY =  new Color("GRAY", 0x80, 0x80, 0x80), 
-	GREEN = new Color("GREEN", 0x00, 0x80, 0x00),
-	LIME = new Color("LIME", 0x00, 0xFF, 0x00),
-	MAROON = new Color("MAROON", 0x80, 0x00, 0x00),
-	NAVY = new Color("NAVY", 0x00, 0x00, 0x80),
-	OLIVE = new Color("OLIVE", 0x80, 0x80, 0x00),
-	ORANGE = new Color("ORANGE", 0xFF, 0xA5, 0x00),
-	PURPLE = new Color("PURPLE", 0x80, 0x00, 0x80),
-	RED = new Color("RED", 0xFF, 0x00, 0x00), 
-	SILVER = new Color("SILVER", 0xC0, 0xC0, 0xC0), 
-	TEAL = new Color("TEAL", 0x00, 0x80, 0x80),
-	WHITE = new Color("WHITE", 0xFF, 0xFF, 0xFF),
-	YELLOW = new Color("YELLOW", 0xFF, 0xFF, 0x00);
+	BLACK = new Color(0x00, 0x00, 0x00), 
+	AQUA = new Color(0x00, 0xFF, 0xFF), 
+	BLUE = new Color(0x00, 0x00, 0xFF),
+	FUCHSIA = new Color(0xFF, 0x00, 0xFF), 
+	GRAY =  new Color(0x80, 0x80, 0x80), 
+	GREEN = new Color(0x00, 0x80, 0x00),
+	LIME = new Color(0x00, 0xFF, 0x00),
+	MAROON = new Color(0x80, 0x00, 0x00),
+	NAVY = new Color(0x00, 0x00, 0x80),
+	OLIVE = new Color(0x80, 0x80, 0x00),
+	ORANGE = new Color(0xFF, 0xA5, 0x00),
+	PURPLE = new Color(0x80, 0x00, 0x80),
+	RED = new Color(0xFF, 0x00, 0x00), 
+	SILVER = new Color(0xC0, 0xC0, 0xC0), 
+	TEAL = new Color(0x00, 0x80, 0x80),
+	WHITE = new Color(0xFF, 0xFF, 0xFF),
+	YELLOW = new Color(0xFF, 0xFF, 0x00);
 	
 	private static final List<Color> VALUES;
 
@@ -112,27 +111,11 @@ public final class Color implements ColorValue {
 	public final byte b; 
 	public final byte a;
 	
-	private final String name;
-	
-	public Color(int red, int green, int blue) {
-		this("RGB", red, green, blue);
+	public  Color(int red, int green, int blue) {
+		this(red, green, blue, 0);
 	}
 	
-	public  Color(String name, int red, int green, int blue) {
-		if (red < 0 || red > 255) 
-			throw new IllegalArgumentException("Red is not between 0 and 255: " + red);
-		if (green < 0 || green > 255) 
-			throw new IllegalArgumentException("Green is not between 0 and 255: " + green);
-		if (blue < 0 || blue > 255) 
-			throw new IllegalArgumentException("Blue is not between 0 and 255: " + blue);
-		this.r = (byte) red;
-		this.g = (byte) green;
-		this.b = (byte) blue;
-		this.a = 0;
-		this.name = name != null ? name : "RGB";
-	}
-	
-	public  Color(String name, int red, int green, int blue, int alpha) {
+	public  Color(int red, int green, int blue, int alpha) {
 		if (red < 0 || red > 255) 
 			throw new IllegalArgumentException("Red is not between 0 and 255: " + red);
 		if (green < 0 || green > 255) 
@@ -145,35 +128,14 @@ public final class Color implements ColorValue {
 		this.g = (byte) green;
 		this.b = (byte) blue;
 		this.a = (byte) alpha;
-		this.name = name != null ? name : "RGB";
 	}
 	
 	public Color(Color color) {
-		this(color.name, color.r & 0xFF, color.g & 0xFF, color.b & 0xFF, color.a & 0xFF);
+		this(color.r & 0xFF, color.g & 0xFF, color.b & 0xFF, color.a & 0xFF);
 	}
 	
-	private Color(String name, int rgb) {
-		this(name, (rgb & 0xFF0000) >> 16, (rgb & 0xFF00) >> 8, rgb & 0xFF, (rgb & 0xFF000000) >> 24 & 0xFF);
-	}
-	
-	@Nullable
-	public String getName() {
-		return name;
-	}
-
-	public static Color getColor(String name) {
-		for (Color color : VALUES) {
-			if (color.getName().equals(name))
-				return color;
-		}
-		if (name.startsWith("RGB:")) {
-			String[] rgb = name.substring(4).split(",");
-			int r = Integer.parseInt(rgb[0]);
-			int g = Integer.parseInt(rgb[1]);
-			int b = Integer.parseInt(rgb[2]);
-			return new Color(r, g, b);
-		}
-		return BLACK;
+	private Color(int rgb) {
+		this((rgb & 0xFF0000) >> 16, (rgb & 0xFF00) >> 8, rgb & 0xFF, (rgb & 0xFF000000) >> 24 & 0xFF);
 	}
 
 	public Color mixColors(Color... colors) {
@@ -214,10 +176,7 @@ public final class Color implements ColorValue {
 
 	@Override
 	public String toString() {
-		if (this.name.equals("RGB")) {
-			return toRGBString();
-		}
-		return this.name;
+		return toRGBString();
 	}
 
 	@Override
@@ -231,11 +190,7 @@ public final class Color implements ColorValue {
 	}
 
 	public static Color fromRGB(int color) {
-		for (Color c : VALUES) {
-			if (c.asRGB() == color)
-				return c;
-		}
-		return new Color("RGB", color & 0xFFFFFF);
+		return fromARGB(color & 0xFFFFFF);
 	}
 	
 	public static Color fromARGB(int color) {
@@ -245,7 +200,7 @@ public final class Color implements ColorValue {
 					return c;
 			}
 		}
-		return new Color("ARGB", color);
+		return new Color(color);
 	}
 	
 	@Override

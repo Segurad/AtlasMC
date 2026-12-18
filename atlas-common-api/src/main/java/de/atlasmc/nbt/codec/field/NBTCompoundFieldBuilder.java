@@ -11,18 +11,17 @@ import de.atlasmc.nbt.codec.AbstractNBTCompoundFieldBuilder;
 import de.atlasmc.nbt.codec.CodecTags;
 import de.atlasmc.util.Builder;
 import de.atlasmc.util.function.ToBooleanFunction;
-import de.atlasmc.util.map.IdentityStrategy;
 import de.atlasmc.util.map.key.CharKey;
 import it.unimi.dsi.fastutil.bytes.ByteArrays;
-import it.unimi.dsi.fastutil.objects.Object2IntLinkedOpenCustomHashMap;
-import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import it.unimi.dsi.fastutil.objects.Object2IntMap.Entry;
+import it.unimi.dsi.fastutil.objects.Reference2IntMap.Entry;
+import it.unimi.dsi.fastutil.objects.Reference2IntLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2IntMap;
 
 public class NBTCompoundFieldBuilder<T> extends NBTFieldBuilder<T, NBTCompoundFieldBuilder<T>> implements AbstractNBTCompoundFieldBuilder<T, NBTCompoundFieldBuilder<T>> {
 
 	private final List<NBTField<T>> fieldOrder = new ArrayList<>();
 	private final List<Map<CharKey, NBTField<T>>> typeFields = new ArrayList<>(AbstractNBTCompoundFieldBuilder.TYPE_COUNT);
-	private final Object2IntMap<NBTField<T>> refCounts = new Object2IntLinkedOpenCustomHashMap<>(IdentityStrategy.getInstance());
+	private final Reference2IntMap<NBTField<T>> refCounts = new Reference2IntLinkedOpenHashMap<>();
 	public ToBooleanFunction<T> has;
 	public boolean allowNoData = true;
 	public final NBTCompoundFieldBuilder<T> parent;
@@ -126,7 +125,7 @@ public class NBTCompoundFieldBuilder<T> extends NBTFieldBuilder<T, NBTCompoundFi
 	private void prepareBuild() {
 		if (buildPrepared)
 			return;
-		final var iter = refCounts.object2IntEntrySet().iterator();
+		final var iter = refCounts.reference2IntEntrySet().iterator();
 		Map<NBTField<T>, NBTField<T>> remap = null;
 		while (iter.hasNext()) {
 			Entry<NBTField<T>> entry = iter.next();

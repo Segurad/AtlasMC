@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import de.atlasmc.io.connection.ConnectionHandler;
 import de.atlasmc.network.io.MasterClient;
+import de.atlasmc.network.io.request.RequestManager;
 import de.atlasmc.network.permission.PermissionManager;
 import de.atlasmc.network.player.ProfileManager;
 import de.atlasmc.network.server.ServerManager;
@@ -78,6 +79,10 @@ public class AtlasNetwork  {
 	
 	public static ConnectionHandler getMasterConnection() {
 		return HANDLER.getMasterConnection();
+	}
+	
+	public static RequestManager getRequestManager() {
+		return HANDLER.getRequestManager();
 	}
 	
 }

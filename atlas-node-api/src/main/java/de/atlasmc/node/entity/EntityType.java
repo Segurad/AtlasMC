@@ -7,7 +7,6 @@ import java.util.UUID;
 import de.atlasmc.NamespacedKey;
 import de.atlasmc.node.world.World;
 import de.atlasmc.registry.ProtocolRegistry;
-import de.atlasmc.registry.ProtocolRegistryValue;
 import de.atlasmc.registry.ProtocolRegistryValueBase;
 import de.atlasmc.registry.Registries;
 import de.atlasmc.registry.RegistryHolder;
@@ -20,7 +19,7 @@ import de.atlasmc.util.factory.FactoryException;
 import static de.atlasmc.registry.RegistryValueKey.ofLiteral;
 
 @RegistryHolder(key="atlas:entity_type", target = Target.PROTOCOL)
-public class EntityType extends ProtocolRegistryValueBase implements ProtocolRegistryValue {
+public class EntityType extends ProtocolRegistryValueBase {
 	
 	public static final RegistryKey<EntityType> REGISTRY_KEY = Registries.getRegistryKey(EntityType.class);
 	

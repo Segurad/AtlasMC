@@ -6,33 +6,28 @@ import de.atlasmc.scheduler.AtlasTask;
 class CoreCountedRepeatingTask extends CoreRegisteredTask {
 
 	private final long period;
-	private long delay;
-	private long repeats;
+	private volatile long repeats;
 	
-	public CoreCountedRepeatingTask(PluginHandle plugin, AtlasTask task, long delay, long period, long repeats) {
+	public CoreCountedRepeatingTask(PluginHandle plugin, AtlasTask task, long tick, long delay, long period, long repeats) {
 		super(plugin, task);
-		this.period = period-1;
-		this.delay = delay;
+		this.nextTick = tick + delay;
+		if (period < 1)
+			throw new IllegalArgumentException("Period can not be lower than 1: " + period);
+		if (repeats < 1)
+			throw new IllegalArgumentException("Repeats can not be lower than 1: " + repeats);
+		this.period = period;
 		this.repeats = repeats;
 	}
 
 	@Override
-	public void tick() {
-		if (delay <= 0) {
-			delay = period;
-			repeats--;
+	public synchronized long nextTick(long currentTick) {
+		if (--repeats <= 0) { // repeats is the number of remaining executions
+			nextTick = -1;
+			return -1;
 		}
-		delay--;
-	}
-
-	@Override
-	public boolean isDead() {
-		return super.isDead() || repeats <= 0;
-	}
-	
-	@Override
-	public boolean isRunnable() {
-		return delay <= 0;
+		var next = nextPeriod(period, currentTick);
+		nextTick = next;
+		return next;
 	}
 
 }

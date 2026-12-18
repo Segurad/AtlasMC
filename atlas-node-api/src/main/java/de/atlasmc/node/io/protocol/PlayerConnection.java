@@ -15,6 +15,7 @@ import de.atlasmc.node.Location;
 import de.atlasmc.node.entity.Player;
 import de.atlasmc.node.event.player.AsyncPlayerTickEndEvent;
 import de.atlasmc.node.event.player.PlayerAnimationEvent;
+import de.atlasmc.node.event.player.PlayerDiggingEvent;
 import de.atlasmc.node.event.player.PlayerHeldItemChangeEvent;
 import de.atlasmc.node.event.player.PlayerMoveEvent;
 import de.atlasmc.node.event.player.PlayerToggleSneakEvent;
@@ -26,6 +27,7 @@ import de.atlasmc.node.recipe.Recipe;
 import de.atlasmc.node.recipe.RecipeBook;
 import de.atlasmc.node.server.InternalServer;
 import de.atlasmc.plugin.channel.PluginChannelManager;
+import de.atlasmc.util.annotation.InternalAPI;
 import de.atlasmc.util.annotation.NotNull;
 import de.atlasmc.util.annotation.Nullable;
 import de.atlasmc.util.annotation.ThreadSafe;
@@ -253,6 +255,8 @@ public interface PlayerConnection extends Messageable {
 	PlayerMoveEvent getEventMove();
 	
 	AsyncPlayerTickEndEvent getEventTickEnd();
+	
+	PlayerDiggingEvent getEventDigging();
 
 	void confirmKeepAlive(long lastResponseTime);
 	
@@ -264,6 +268,7 @@ public interface PlayerConnection extends Messageable {
 	 * Changing this without client input will cause a desync between server and client.
 	 * @param trade
 	 */
+	@InternalAPI
 	void setSelectedTrade(int trade);
 	
 	/**
@@ -273,13 +278,19 @@ public interface PlayerConnection extends Messageable {
 	int getSelectedTrade();
 	
 	/**
-	 * Only for updating value send by client
+	 * Updates the on ground status send by the client
 	 * @param onGround
 	 */
+	@InternalAPI
 	void setClientOnGround(boolean onGround);
 	
 	boolean isClientPushWall();
 	
+	/**
+	 * Updates the push wall status send by the client
+	 * @param pushWall
+	 */
+	@InternalAPI
 	void setClientPushWall(boolean pushWall);
 
 	PlayerSettings getSettings();

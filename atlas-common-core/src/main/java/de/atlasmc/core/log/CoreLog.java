@@ -26,12 +26,10 @@ public class CoreLog implements Log {
 	private final Logger log;
 	private volatile boolean console;
 	private final Marker marker;
-	private final Level level;
 
 	public CoreLog(String name, Logger log) {
 		this.name = Objects.requireNonNull(name);
 		this.log = Objects.requireNonNull(log);
-		this.level = LEVELS[log.getLevel().getStandardLevel().ordinal()];
 		this.marker = new CoreAtlasMarker(this);
 	}
 	
@@ -46,7 +44,7 @@ public class CoreLog implements Log {
 	}
 
 	@Override
-	public synchronized void sendToConsole(boolean console) {
+	public void sendToConsole(boolean console) {
 		this.console = console;
 	}
 
@@ -87,7 +85,7 @@ public class CoreLog implements Log {
 
 	@Override
 	public void error(Throwable cause) {
-		log.error(marker, (String) null, cause);
+		log.error(marker, message(cause), cause);
 	}
 
 	@Override
@@ -314,7 +312,7 @@ public class CoreLog implements Log {
 
 	@Override
 	public Level getLevel() {
-		return level;
+		return LEVELS[log.getLevel().getStandardLevel().ordinal()];
 	}
 
 	@Override
@@ -388,7 +386,7 @@ public class CoreLog implements Log {
 
 	@Override
 	public void log(Level level, Throwable cause) {
-		log.log(LEVELS_TO_LOG4J[level.ordinal()], marker, (String) null, cause);
+		log.log(LEVELS_TO_LOG4J[level.ordinal()], marker, message(cause), cause);
 	}
 
 	@Override
@@ -398,7 +396,7 @@ public class CoreLog implements Log {
 
 	@Override
 	public void info(Throwable cause) {
-		log.info(marker, (String) null, cause);
+		log.info(marker, message(cause), cause);
 	}
 
 	@Override
@@ -408,7 +406,7 @@ public class CoreLog implements Log {
 
 	@Override
 	public void warn(Throwable cause) {
-		log.warn(marker, (String) null, cause);
+		log.warn(marker, message(cause), cause);
 	}
 
 	@Override
@@ -418,7 +416,14 @@ public class CoreLog implements Log {
 
 	@Override
 	public void debug(Throwable cause) {
-		log.debug(marker, (String) null, cause);
+		log.debug(marker, message(cause), cause);
+	}
+
+	private static String message(Throwable cause) {
+		if (cause == null)
+			return null;
+		String msg = cause.getMessage();
+		return msg != null ? msg : cause.getClass().getName();
 	}
 
 }

@@ -2,6 +2,7 @@ package de.atlasmc.io.metadata;
 
 import java.io.IOException;
 import de.atlasmc.IDHolder;
+import de.atlasmc.util.annotation.NotNull;
 import de.atlasmc.util.codec.CodecContext;
 import io.netty.buffer.ByteBuf;
 
@@ -47,12 +48,12 @@ public abstract class MetaDataType<T> implements IDHolder {
 		return data;
 	}
 	
-	public abstract T read(ByteBuf in, CodecContext context) throws IOException;
+	public abstract T read(@NotNull ByteBuf in, CodecContext context) throws IOException;
 	
-	public abstract void write(T data, ByteBuf out, CodecContext context) throws IOException;
+	public abstract void write(T data, @NotNull ByteBuf out, CodecContext context) throws IOException;
 
 	@SuppressWarnings("unchecked")
-	public void writeRaw(Object data, ByteBuf buf, CodecContext context) throws IOException {
+	public void writeRaw(Object data, @NotNull ByteBuf buf, CodecContext context) throws IOException {
 		write((T) data, buf, context);
 	}
 

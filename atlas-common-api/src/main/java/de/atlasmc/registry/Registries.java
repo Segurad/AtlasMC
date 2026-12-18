@@ -30,22 +30,22 @@ import de.atlasmc.util.factory.FactoryException;
 
 public class Registries {
 	
-	private static RegistryHandler HANDLER;
+	private static RegistryHandler HANDLER = null;
 	
 	public static final String DEFAULT_REGISTRY_KEY = "registry:default";
 	
 	private Registries() {}
 	
 	public static <T> T getDefault(CharSequence key) {
-		return HANDLER.getDefault(key);
+		return getHandler().getDefault(key);
 	}
 	
 	public static <T> T getDefault(Class<?> clazz) {
-		return HANDLER.getDefault(clazz);
+		return getHandler().getDefault(clazz);
 	}
 	
 	public static <T> RegistryKey<T> getRegistryKey(Class<T> clazz) {
-		return getRegistryKey(HANDLER.getRegistryKey(clazz));
+		return getRegistryKey(getHandler().getRegistryKey(clazz));
 	}
 	
 	public static <T> RegistryKey<T> getRegistryKey(CharSequence key) {
@@ -53,22 +53,22 @@ public class Registries {
 	}
 	
 	public static <T extends Registry<?>> T getRegistry(Class<?> clazz) {
-		return HANDLER.getRegistry(clazz);
+		return getHandler().getRegistry(clazz);
 	}
 	
 	public static <T extends Registry<?>> T getRegistry(CharSequence key) {
-		return HANDLER.getRegistry(key);
+		return getHandler().getRegistry(key);
 	}
 	
 	public static <T> T getValue(Class<?> registry, CharSequence key) {
-		Registry<T> reg = HANDLER.getRegistry(registry);
+		Registry<T> reg = getHandler().getRegistry(registry);
 		if (reg == null)
 			return null;
 		return reg.get(key);
 	}
 	
 	public static <T> T getValue(CharSequence registry, CharSequence key) {
-		Registry<T> reg = HANDLER.getRegistry(registry);
+		Registry<T> reg = getHandler().getRegistry(registry);
 		if (reg == null)
 			return null;
 		return reg.get(key);
@@ -76,16 +76,16 @@ public class Registries {
 	
 	@NotNull
 	public static <T extends Registry<?>> T createRegistry(NamespacedKey key, Class<?> clazz, Target target) {
-		return HANDLER.createRegistry(key, clazz, target);
+		return getHandler().createRegistry(key, clazz, target);
 	}
 	
 	@NotNull
 	public static <T extends Registry<?>> T createRegistry(Class<?> clazz) {
-		return HANDLER.createRegistry(clazz);
+		return getHandler().createRegistry(clazz);
 	}
 	
 	public static boolean registerRegistry(Registry<?> registry) {
-		return HANDLER.registerRegistry(registry);
+		return getHandler().registerRegistry(registry);
 	}
 	
 	@NotNull
@@ -95,7 +95,7 @@ public class Registries {
 	
 	@NotNull
 	public static Registry<Registry<?>> getRegistries() {
-		return HANDLER.getRegistries();
+		return getHandler().getRegistries();
 	}
 	
 	public static void loadRegistries(Plugin plugin) {
@@ -292,6 +292,14 @@ public class Registries {
 	
 	public static <T extends Namespaced> NBTCodec<T> registryValueNBTCodec(RegistryKey<T> key) {
 		return new RegistryValueNBTCodec<>(key);
+	}
+	
+	public static boolean removeAllPluginEntries(Plugin plugin) {
+		return getHandler().removeAllPluginEntries(plugin);
+	}
+	
+	public static boolean removeAllPluginHandleEntries(PluginHandle handle) {
+		return getHandler().removeAllPluginHandleEntries(handle);
 	}
 	
 	@InternalAPI

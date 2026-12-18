@@ -10,7 +10,7 @@ import de.atlasmc.network.player.AtlasPlayer;
 import de.atlasmc.node.io.protocol.cookie.CookieManager;
 import de.atlasmc.node.io.protocol.handshake.HandshakeData;
 import de.atlasmc.node.io.socket.NodeSocket;
-import de.atlasmc.tick.Tickable;
+import de.atlasmc.threads.Tickable;
 import de.atlasmc.util.annotation.NotNull;
 import de.atlasmc.util.annotation.Nullable;
 import de.atlasmc.util.concurrent.future.Future;

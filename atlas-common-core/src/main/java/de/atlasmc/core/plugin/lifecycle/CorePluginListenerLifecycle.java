@@ -2,6 +2,7 @@ package de.atlasmc.core.plugin.lifecycle;
 
 import de.atlasmc.event.HandlerList;
 import de.atlasmc.plugin.Plugin;
+import de.atlasmc.plugin.PluginHandle;
 import de.atlasmc.plugin.PluginLifecycleHandler;
 import de.atlasmc.registry.RegistryValue;
 
@@ -15,9 +16,12 @@ public class CorePluginListenerLifecycle implements PluginLifecycleHandler {
 	
 	@Override
 	public void onDisable(Plugin plugin) {
-		HandlerList.unregisterAllListenerGlobal(plugin);
+		HandlerList.unregisterPluginListenerGlobal(plugin);
 	}
 	
-	
+	@Override
+	public void onUnloadHandle(PluginHandle plugin) {
+		HandlerList.unregisterPluginHandleListenerGlobal(plugin);
+	}
 
 }

@@ -1,6 +1,6 @@
 package de.atlasmc.chat.component;
 
-public class BaseComponent extends AbstractBaseComponent<BaseComponent> implements ChatComponent {
+public class BaseComponent extends AbstractBaseComponent<BaseComponent> {
 
 	@Override
 	protected BaseComponent getThis() {

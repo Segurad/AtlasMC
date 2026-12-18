@@ -4,12 +4,11 @@ import java.lang.reflect.Constructor;
 
 import de.atlasmc.chat.Chat;
 import de.atlasmc.util.factory.ClassFactory;
-import de.atlasmc.util.factory.Factory;
 
 /**
  * Class based {@link ContainerFactory} for Inventories or GUI by only using the Title and Holder
  */
-public class ClassContainerFactory<I extends Inventory> extends ContainerFactory<I> implements Factory {
+public class ClassContainerFactory<I extends Inventory> extends ContainerFactory<I> {
 	
 	private final Constructor<? extends I> constructor;
 

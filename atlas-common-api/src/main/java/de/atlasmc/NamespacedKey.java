@@ -90,6 +90,7 @@ public class NamespacedKey implements CharSequence {
 	private final String key;
 	@NotNull
 	private final String namespace;
+	@NotNull
 	private final String combination;
 	
 	private NamespacedKey(@NotNull String namespace, @NotNull String key, @NotNull String namespacedKey) {
@@ -165,14 +166,20 @@ public class NamespacedKey implements CharSequence {
 			return true;
 		if (obj == null)
 			return false;
-		if (getClass() != obj.getClass())
+		if (getClass() == obj.getClass()) {
+			NamespacedKey other = (NamespacedKey) obj;
+			return combination.equals(other.combination);
+		}
+		if (!(obj instanceof CharSequence sequence))
 			return false;
-		NamespacedKey other = (NamespacedKey) obj;
-		if (combination == null) {
-			if (other.combination != null)
+		var combination = this.combination;
+		var length = combination.length();
+		if (length != sequence.length())
+			return false;
+		for (int i = 0; i < length; i++) {
+			if (combination.charAt(i) != sequence.charAt(i))
 				return false;
-		} else if (!combination.equals(other.combination))
-			return false;
+		}
 		return true;
 	}
 

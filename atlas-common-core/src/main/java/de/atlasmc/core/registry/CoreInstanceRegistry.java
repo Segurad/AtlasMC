@@ -1,10 +1,9 @@
 package de.atlasmc.core.registry;
 
 import de.atlasmc.NamespacedKey;
-import de.atlasmc.registry.Registry;
 import de.atlasmc.registry.RegistryHolder.Target;
 
-public class CoreInstanceRegistry<T> extends CoreAbstractRegistry<T> implements Registry<T> {
+public class CoreInstanceRegistry<T> extends CoreAbstractRegistry<T> {
 
 	public CoreInstanceRegistry(NamespacedKey key, Class<?> type) {
 		super(key, type);

@@ -4,10 +4,17 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.lang.ref.ReferenceQueue;
+import java.lang.ref.WeakReference;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
+import de.atlasmc.Atlas;
+import de.atlasmc.monitoring.ResourceLeaks;
 import de.atlasmc.plugin.JavaPlugin;
 import de.atlasmc.plugin.Plugin;
 import de.atlasmc.plugin.PluginLoader;
@@ -16,14 +23,18 @@ import de.atlasmc.util.configuration.Configuration;
 import de.atlasmc.util.configuration.file.YamlConfigurationFactory;
 
 /**
- * Default PluginLoader only capable of loading {@link JavaPlugin}
+ * Default PluginLoader only capable of loading {@link JavaPlugin}.
+ * If a Plugin gets loaded holds a {@link WeakReference} to the Plugins ClassLoader for dependency class Lookup.
  */
 public class CoreJavaPluginLoader implements PluginLoader {
 	
-	private final CopyOnWriteArrayList<CoreJavaClassLoader> loaders;
+	private final AtomicInteger loaderID = new AtomicInteger(); // id for the next class loader
+	private final ReferenceQueue<CoreJavaClassLoader> queue;
+	private final Map<Integer, LoaderRef> loaders;
 	
 	public CoreJavaPluginLoader() {
-		loaders = new CopyOnWriteArrayList<>();
+		loaders = new ConcurrentHashMap<>();
+		queue = new ReferenceQueue<>();
 	};
 
 	@Override
@@ -32,10 +43,15 @@ public class CoreJavaPluginLoader implements PluginLoader {
 			return false;
 		if (!file.getPath().endsWith(".jar")) 
 			return false;
-		Configuration info = null;
+		Configuration info;
 		try {
 			info = getInfo(file);
-		} catch (IOException e) {}
+		} catch (IOException e) {
+			return false;
+		} catch (RuntimeException e) { // e.g. malformed plugin info
+			Atlas.getLogger().error("Unable to read plugin info of: " + file.getPath(), e);
+			return false;
+		}
 		if (info == null)
 			return false;
 		String loader = info.getString("loader");
@@ -45,20 +61,47 @@ public class CoreJavaPluginLoader implements PluginLoader {
 	@Override
 	public Plugin load(File file) throws IOException {
 		CorePrototypeJavaPlugin prototype = preparePlugin(file);
+		if (prototype == null)
+			throw new IOException("File is not a plugin that can be loaded by this loader: " + file.getPath());
 		return prototype.create();
 	}
 	
-	Plugin internalLoad(CorePrototypeJavaPlugin prototype) throws IOException {
-		CoreJavaClassLoader loader = new CoreJavaClassLoader(prototype, getClass().getClassLoader());
-		loaders.add(loader);
-		return loader.getPlugin();
+	CoreJavaClassLoader internalLoad(CorePrototypeJavaPlugin prototype) throws IOException {
+		removeStaleLoaders();
+		var loader = new CoreJavaClassLoader(nextLoaderID(), prototype, getClass().getClassLoader()); // releases its jar if creation fails
+		var ref = new LoaderRef(loader.getID(), loader, queue);
+		loaders.put(ref.id, ref);
+		return loader;
+	}
+
+	/**
+	 * Removes the class loader from class lookup, closes it and monitors it and its plugin for leaks
+	 * @param loader to destroy
+	 * @param description of the plugin
+	 */
+	void internalDestroy(CoreJavaClassLoader loader, String description) {
+		removeStaleLoaders();
+		LoaderRef ref = loaders.remove(loader.getID());
+		if (ref != null)
+			ref.clear(); // closed below no need to enqueue
+		try {
+			loader.close();
+		} catch (IOException e) {
+			Atlas.getLogger().error("Failed to close class loader of plugin: " + description, e);
+		}
+		ResourceLeaks.monitor(loader.getPlugin(), "Plugin: " + description);
+		ResourceLeaks.monitor(loader, "ClassLoader of plugin: " + description);
+	}
+	
+	private int nextLoaderID() {
+		return loaderID.getAndIncrement();
 	}
 	
 
 	@Override
 	public CorePrototypeJavaPlugin preparePlugin(File file) throws IOException {
-		if (file == null)
-			throw new IllegalArgumentException("File can not be null!");
+		removeStaleLoaders();
+		Objects.requireNonNull(file, "file");
 		if (!file.exists())
 			throw new FileNotFoundException("File does not exist: " + file.getPath());
 		if (!file.isFile())
@@ -91,23 +134,43 @@ public class CoreJavaPluginLoader implements PluginLoader {
 		}
 	}
 
-	Class<?> getClassByName(String name, CoreJavaClassLoader source) throws ClassNotFoundException {
+	Class<?> getClassByName(String name, CoreJavaClassLoader source) {
 		Class<?> clazz = null;
-		for (CoreJavaClassLoader loader : loaders) {
-			if (loader == source) 
+		for (var ref : loaders.values()) {
+			var loader = ref.get();
+			if (loader == null || loader == source)
 				continue;
-			clazz = loader.findClass(name, false);
+			try {
+				clazz = loader.findPluginClass(name);
+			} catch(ClassNotFoundException e) {
+				// ignored loader failed to read class data
+			}
 			if (clazz != null) 
 				return clazz;
 		}
 		return null;
 	}
+	
+	/**
+	 * Removes class loaders that were collected without being destroyed.
+	 * Their jars are released by the jars own cleaner.
+	 */
+	private void removeStaleLoaders() {
+		LoaderRef ref = null;
+		while ((ref = (LoaderRef) queue.poll()) != null) {
+			loaders.remove(ref.id, ref);
+		}
+	}
 
-	@Override
-	public void unload(Plugin plugin) {
-		if (plugin.getPluginLoader() != this)
-			return;
-		loaders.remove(plugin.getClass().getClassLoader());
+	private static final class LoaderRef extends WeakReference<CoreJavaClassLoader> {
+
+		private final int id;
+
+		public LoaderRef(int id, CoreJavaClassLoader referent, ReferenceQueue<CoreJavaClassLoader> queue) {
+			super(referent, queue);
+			this.id = id;
+		}
+
 	}
 
 }

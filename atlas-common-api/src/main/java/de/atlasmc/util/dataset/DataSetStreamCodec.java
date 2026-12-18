@@ -67,12 +67,14 @@ final class DataSetStreamCodec<T extends ProtocolRegistryValue> implements Strea
 		if (size == 0)
 			return DataSet.of();
 		if (size == 1)
-			return DataSet.of(registry.getValue(PacketUtil.readVarInt(input)));
+			return DataSet.of(registry.getValueSafe(PacketUtil.readVarInt(input)));
 		final ArrayList<T> values = new ArrayList<>(size);
 		for (int i = 0; i < size; i++) {
-			T v = registry.getValue(PacketUtil.readVarInt(input));
-			if (v != null)
-				values.add(v);
+			var id = PacketUtil.readVarInt(input);
+			T v = registry.getValue(id);
+			if (v == null)
+				throw new ProtocolException("No registry (" + registry + ") value found with id: " + id);
+			values.add(v);
 		}
 		return DataSet.of(values);
 	}

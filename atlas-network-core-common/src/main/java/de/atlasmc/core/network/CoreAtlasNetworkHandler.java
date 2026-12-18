@@ -12,6 +12,7 @@ import de.atlasmc.network.NetworkInfo;
 import de.atlasmc.network.NetworkStats;
 import de.atlasmc.network.NodeManager;
 import de.atlasmc.network.io.MasterClient;
+import de.atlasmc.network.io.request.RequestManager;
 import de.atlasmc.network.permission.PermissionManager;
 import de.atlasmc.network.player.ProfileManager;
 import de.atlasmc.network.server.ServerManager;
@@ -103,6 +104,12 @@ public class CoreAtlasNetworkHandler implements AtlasNetworkHandler {
 	@Override
 	public MasterClient getMasterClient() {
 		return client;
+	}
+
+	@Override
+	public RequestManager getRequestManager() {
+		// TODO Auto-generated method stub
+		throw new UnsupportedOperationException("Unimplemented method 'getRequestManager'");
 	}
 
 }

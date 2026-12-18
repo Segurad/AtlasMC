@@ -4,11 +4,10 @@ import java.security.cert.Certificate;
 import java.util.UUID;
 
 import de.atlasmc.core.network.CoreAtlasNode;
-import de.atlasmc.network.AtlasNode;
 import de.atlasmc.network.server.ServerGroup;
-import de.atlasmc.tick.Tickable;
+import de.atlasmc.threads.Tickable;
 
-public abstract class CoreAtlasNodeMaster extends CoreAtlasNode implements AtlasNode, Tickable {
+public abstract class CoreAtlasNodeMaster extends CoreAtlasNode implements Tickable {
 	
 	protected long maxHeap;
 	protected long usedHeap;

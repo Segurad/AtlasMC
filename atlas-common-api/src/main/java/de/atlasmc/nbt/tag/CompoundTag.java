@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 
 import de.atlasmc.nbt.NBTException;
 import de.atlasmc.nbt.TagType;
@@ -21,8 +22,9 @@ public class CompoundTag extends AbstractCollectionTag<CompoundTag, List<NBT>> {
 	}
 	
 	public NBT getTag(String name) {
+		Objects.requireNonNull("name");
 		for (NBT nbt : data) {
-			if (nbt.getName().equals(name)) 
+			if (name.equals(nbt.getName())) 
 				return nbt;
 		}
 		return null;

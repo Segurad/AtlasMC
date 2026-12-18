@@ -12,24 +12,26 @@ import de.atlasmc.io.IOReadable;
 import de.atlasmc.io.IOWriteable;
 import de.atlasmc.registry.ProtocolRegistry;
 import de.atlasmc.registry.ProtocolRegistryValue;
+import de.atlasmc.registry.RegistryKey;
 import de.atlasmc.util.annotation.NotNull;
 import io.netty.buffer.ByteBuf;
 
 public class ProtocolTag<E extends ProtocolRegistryValue> extends Tag<E> implements IOWriteable, IOReadable {
 
-	private final ProtocolRegistry<E> registry;
+	private final RegistryKey<E> registry;
 	
-	public ProtocolTag(@NotNull NamespacedKey identifier, @NotNull ProtocolRegistry<E> registry) {
-		super(identifier, registry.getType());
-		this.registry = Objects.requireNonNull(registry);
+	public ProtocolTag(@NotNull NamespacedKey identifier, @NotNull RegistryKey<E> registry) {
+		super(identifier, registry.getRegistry().getType());
+		this.registry = Objects.requireNonNull(registry, "registry");
 	}
 
 	@Override
 	public void read(ByteBuf buf) throws IOException {
 		values.clear();
 		final int size = readVarInt(buf);
+		final var registry = (ProtocolRegistry<E>) this.registry.get();
 		for (int i = 0; i < size; i++) {
-			E entry = registry.getByID(readVarInt(buf));
+			E entry = registry.getByIDSafe(readVarInt(buf));
 			if (entry == null)
 				continue;
 			add(entry);

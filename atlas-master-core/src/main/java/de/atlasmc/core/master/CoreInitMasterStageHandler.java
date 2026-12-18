@@ -58,10 +58,12 @@ class CoreInitMasterStageHandler implements StartupStageHandler {
 		if (con == null) {
 			log.error("Unable to initialize database connection is not present!");
 			context.fail();
+			return;
 		}
 		if (!prepareDB()) {
-			log.error("A problem occured while preparing the database!");
+			log.error("A problem occurred while preparing the database!");
 			context.fail();
+			return;
 		}
 		File nodeIDFile = new File(Atlas.getWorkdir(), "node-id.yml");
 		UUID nodeID = null;

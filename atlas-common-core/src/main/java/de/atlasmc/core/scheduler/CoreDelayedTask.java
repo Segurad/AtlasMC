@@ -5,26 +5,14 @@ import de.atlasmc.scheduler.AtlasTask;
 
 class CoreDelayedTask extends CoreRegisteredTask {
 
-	private long delay;
-	
-	public CoreDelayedTask(PluginHandle plugin, AtlasTask task, long delay) {
+	public CoreDelayedTask(PluginHandle plugin, AtlasTask task, long tick, long delay) {
 		super(plugin, task);
-		this.delay = delay;
+		this.nextTick = tick + delay;
 	}
 
 	@Override
-	public void tick() {
-		delay--;
+	public long nextTick(long currentTick) {
+		nextTick = -1;
+		return -1;
 	}
-	
-	@Override
-	public boolean isDead() {
-		return super.isDead() || delay <= 0;
-	}
-
-	@Override
-	public boolean isRunnable() {
-		return delay <= 0;
-	}
-
 }

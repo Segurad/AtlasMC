@@ -18,6 +18,7 @@ import java.util.concurrent.locks.ReentrantLock;
 
 import de.atlasmc.Atlas;
 import de.atlasmc.plugin.Plugin;
+import de.atlasmc.plugin.PluginDataHolder;
 import de.atlasmc.plugin.PluginHandle;
 import de.atlasmc.util.annotation.NotNull;
 import de.atlasmc.util.annotation.Nullable;
@@ -31,7 +32,7 @@ import de.atlasmc.util.iterator.ArrayIterator;
  * This class holds all {@link EventExecutor} for the Event it is used
  */
 @ThreadSafe
-public class HandlerList {
+public class HandlerList implements PluginDataHolder {
 	
 	protected static final EventExecutor[] EMPTY = {};
 	protected static final List<WeakReference<HandlerList>> HANDLERS = new CopyOnWriteArrayList<>();
@@ -286,7 +287,7 @@ public class HandlerList {
 	 * Unregisters the Listener of a Plugin from all HandlerLists
 	 * @param plugin
 	 */
-	public static void unregisterAllListenerGlobal(@NotNull Plugin plugin) {
+	public static void unregisterPluginListenerGlobal(@NotNull Plugin plugin) {
 		Objects.requireNonNull(plugin, "plugin");
 		synchronized (HANDLERS) {
 			removeStaleEntries();
@@ -296,7 +297,7 @@ public class HandlerList {
 				HandlerList list = ref.get();
 				if (list == null)
 					continue;
-				list.unregisterAllListener(plugin);
+				list.unregisterPlugin(plugin);
 			}
 		}
 	}
@@ -306,7 +307,7 @@ public class HandlerList {
 	 * Unregisters the Listener of a Plugin from all HandlerLists
 	 * @param plugin
 	 */
-	public static void unregisterListenerGlobal(@NotNull PluginHandle plugin) {
+	public static void unregisterPluginHandleListenerGlobal(@NotNull PluginHandle plugin) {
 		Objects.requireNonNull(plugin, "plugin");
 		synchronized (HANDLERS) {
 			removeStaleEntries();
@@ -316,7 +317,7 @@ public class HandlerList {
 				HandlerList list = ref.get();
 				if (list == null)
 					continue;
-				list.unregisterListener(plugin);
+				list.unregisterPluginHandle(plugin);
 			}
 		}
 	}
@@ -335,32 +336,43 @@ public class HandlerList {
 		}
 	}
 	
-	/**
-	 * Unregisters all listeners that are registered by this {@link Plugin}
-	 * @param plugin
-	 */
-	public void unregisterAllListener(Plugin plugin) {
+	@Override
+	public boolean unregisterPlugin(Plugin plugin) {
 		Objects.requireNonNull(plugin, "plugin");
 		try {
 			modLock.lock();
-			if (defaultExecutor != null && defaultExecutor.plugin.getPlugin() == plugin)
-				defaultExecutor = null;
-			globalExecutors = internalUnregister(plugin, globalExecutors, true);
+			return internalUnregister(plugin, true);
 		} finally {
 			modLock.unlock();
 		}
 	}
 	
-	public void unregisterListener(PluginHandle plugin) {
+	@Override
+	public boolean unregisterPluginHandle(PluginHandle plugin) {
 		Objects.requireNonNull("plugin");
 		try {
 			modLock.lock();
-			if (defaultExecutor != null && defaultExecutor.plugin == plugin)
-				defaultExecutor = null;
-			globalExecutors = internalUnregister(plugin, globalExecutors, false);
+			return internalUnregister(plugin, false);
 		} finally {
 			modLock.unlock();
 		}
+	}
+	
+	/**
+	 * Called to unregister executors for the given {@link PluginHandle}.
+	 * If byPlugin is true all executors associated with the {@link Plugin} should be unregistered.
+	 * Should only be called while {@link #modLock} is acquired!
+	 * @param plugin
+	 * @param byPlugin
+	 * @return true if changes were made
+	 */
+	protected boolean internalUnregister(PluginHandle plugin, boolean byPlugin) {
+		if (defaultExecutor != null && defaultExecutor.plugin == plugin)
+			defaultExecutor = null;
+		var oldExecutors = globalExecutors;
+		var newExecutors = internalUnregister(plugin, oldExecutors, byPlugin); 
+		globalExecutors = newExecutors;
+		return oldExecutors != newExecutors;
 	}
 	
 	/**
@@ -409,11 +421,15 @@ public class HandlerList {
 	}
 	
 	/**
-	 * Removes all {@link EventException} form the given array that belong to the given {@link PluginHandle}
+	 * Removes all {@link EventException} form the given array that belong to the given {@link PluginHandle}.
+	 * Changes should only be made while {@link #modLock} is acquired!
+	 * When changes are made a new array is returned.
 	 * @param plugin
 	 * @param executors
-	 * @param byPlugin
+	 * @param byPlugin if true executors are unregistered by the plugin not the handle
+	 * @return executors
 	 */
+	@NotNull
 	protected static EventExecutor[] internalUnregister(PluginHandle plugin, EventExecutor[] executors, boolean byPlugin) {
 		assert plugin != null;
 		final int length = executors.length;
@@ -444,22 +460,32 @@ public class HandlerList {
 		return newExes;
 	}
 	
-	protected static void internalUnregister(final PluginHandle plugin, final Map<?, EventExecutor[]> contextExecutors, boolean byPlugin) {
+	/**
+	 * Removes all executors form the context map using the given handle.
+	 * Changes should only be made while {@link #modLock} is acquired!
+	 * @param plugin
+	 * @param contextExecutors
+	 * @param byPlugin if true executors are unregistered by the plugin not the handle
+	 * @return true if changed
+	 */
+	protected static boolean internalUnregister(final PluginHandle plugin, final Map<?, EventExecutor[]> contextExecutors, boolean byPlugin) {
 		if (byPlugin && plugin.getPlugin() != plugin)
 			throw new IllegalArgumentException("Given handle is not a plugin!");
-		
+		boolean changes = false;
 		for (Entry<?, EventExecutor[]> entry : contextExecutors.entrySet()) {
 			final Object key = entry.getKey();
 			final EventExecutor[] executors = entry.getValue();
 			final EventExecutor[] newExecutors = internalUnregister(plugin, executors, byPlugin);
 			if (executors == newExecutors)
 				continue;
+			changes = true;
 			if (newExecutors.length == 0) {
 				contextExecutors.remove(key, entry.getValue());
 			} else {
 				entry.setValue(newExecutors);
 			}
 		}
+		return changes;
 	}
 	
 	/**

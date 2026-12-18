@@ -151,6 +151,19 @@ public class AtlasUtil {
 			throw new IllegalArgumentException("Given class " + child + " is not assignable from: " + parent);
 	}
 	
+	/**
+	 * Requires that the given object is instance of the given class
+	 * @param clazz
+	 * @param obj
+	 * @throws IllegalArgumentException if not assignable
+	 */
+	@SuppressWarnings("unchecked")
+	public static <T> T requireInstance(Class<T> clazz, Object obj) {
+		if (!clazz.isInstance(obj))
+			throw new IllegalArgumentException("Given class " + obj.getClass() + " is not assignable from: " + clazz);
+		return (T) obj;
+	}
+	
 	public static <T> T getSingleton(Class<T> clazz) {
 		Method m;
 		try {

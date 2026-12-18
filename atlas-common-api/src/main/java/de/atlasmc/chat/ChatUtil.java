@@ -3,6 +3,7 @@ package de.atlasmc.chat;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import de.atlasmc.chat.component.ChatComponent;
 import de.atlasmc.nbt.io.NBTReader;
@@ -45,8 +46,7 @@ public final class ChatUtil {
 	}
 	
 	public static List<Chat> toChat(List<String> text) {
-		if (text == null)
-			throw new IllegalArgumentException("Text can not be null!");
+		Objects.requireNonNull(text, "text");
 		List<Chat> chat = new ArrayList<>(text.size());
 		for (CharSequence s : text)
 			chat.add(toChat(s));

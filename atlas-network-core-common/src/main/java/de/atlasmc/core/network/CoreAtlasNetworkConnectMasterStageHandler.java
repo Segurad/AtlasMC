@@ -9,7 +9,7 @@ import javax.net.ssl.SSLSession;
 import javax.net.ssl.SSLEngineResult.HandshakeStatus;
 
 import de.atlasmc.Atlas;
-import de.atlasmc.core.network.io.atlasprotocol.CoreAtlasProtocol;
+import de.atlasmc.core.network.io.protocol.CoreAtlasProtocol;
 import de.atlasmc.core.network.node.CoreNodeManager;
 import de.atlasmc.core.network.server.CoreServerManager;
 import de.atlasmc.io.connection.InternalConnectionHandler;

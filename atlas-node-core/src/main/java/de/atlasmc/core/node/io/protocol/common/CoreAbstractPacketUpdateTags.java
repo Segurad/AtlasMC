@@ -1,6 +1,7 @@
 package de.atlasmc.core.node.io.protocol.common;
 
-import static de.atlasmc.io.PacketUtil.*;
+import static de.atlasmc.io.PacketUtil.readVarInt;
+import static de.atlasmc.io.PacketUtil.writeVarInt;
 
 import java.io.IOException;
 import java.util.Collection;
@@ -9,8 +10,9 @@ import de.atlasmc.NamespacedKey;
 import de.atlasmc.io.PacketCodec;
 import de.atlasmc.io.connection.ConnectionHandler;
 import de.atlasmc.node.io.protocol.common.AbstractPacketUpdateTags;
-import de.atlasmc.registry.ProtocolRegistry;
+import de.atlasmc.registry.ProtocolRegistryValue;
 import de.atlasmc.registry.Registries;
+import de.atlasmc.registry.RegistryKey;
 import de.atlasmc.tag.ProtocolTag;
 import de.atlasmc.util.map.ArrayListMultimap;
 import de.atlasmc.util.map.Multimap;
@@ -28,7 +30,7 @@ public abstract class CoreAbstractPacketUpdateTags<T extends AbstractPacketUpdat
 		Multimap<NamespacedKey, ProtocolTag<?>> tags = new ArrayListMultimap<>();
 		for (int i = 0; i < count; i++) {
 			NamespacedKey registryKey = NamespacedKey.STREAM_CODEC.deserialize(null, in, null);
-			ProtocolRegistry<?> registry = Registries.getRegistry(registryKey);
+			RegistryKey<? extends ProtocolRegistryValue> registry = Registries.getRegistryKey(registryKey);
 			final int tagCount = readVarInt(in);
 			for (int j = 0; j < tagCount; j++) {
 				NamespacedKey tagKey = NamespacedKey.STREAM_CODEC.deserialize(null, in, null);

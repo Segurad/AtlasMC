@@ -22,11 +22,14 @@ import de.atlasmc.NamespacedKey;
 import de.atlasmc.log.Log;
 import de.atlasmc.plugin.Plugin;
 import de.atlasmc.plugin.PluginConfiguration;
+import de.atlasmc.plugin.PluginException;
 import de.atlasmc.plugin.PluginHandle;
 import de.atlasmc.plugin.PluginLoader;
 import de.atlasmc.plugin.PluginManager;
+import de.atlasmc.plugin.PluginState;
 import de.atlasmc.plugin.PrototypePlugin;
 import de.atlasmc.plugin.Version;
+import de.atlasmc.util.annotation.NotNull;
 import de.atlasmc.util.annotation.Nullable;
 import de.atlasmc.util.concurrent.future.CompletableFuture;
 import de.atlasmc.util.concurrent.future.CompleteFuture;
@@ -40,11 +43,15 @@ public class CorePluginManager implements PluginManager {
 	final ReferenceQueue<Object> lockQueue;
 	private final Log logger;
 	private final Map<String, CoreRegisteredPlugin> plugins;
+	@NotNull
 	private final List<PluginLoader> loaders;
+	@NotNull
 	private final Set<NamespacedKey> features;
+	@NotNull
 	private final Values values;
 	private final CorePluginManagerWorker worker;
-	
+	private final CorePluginLockMonitor lockMonitor;
+
 	public CorePluginManager(Log logger) {
 		this.logger = Objects.requireNonNull(logger, "logger");
 		this.plugins = new ConcurrentHashMap<>();
@@ -52,14 +59,24 @@ public class CorePluginManager implements PluginManager {
 		this.lockQueue = new ReferenceQueue<>();
 		this.features = ConcurrentHashMap.newKeySet();
 		this.values = new Values();
-		new CorePluginLockMonitor(lockQueue, logger).start();
+		this.lockMonitor = new CorePluginLockMonitor(lockQueue, logger);
+		lockMonitor.start();
 		this.worker = new CorePluginManagerWorker(logger);
 		worker.start();
 	}
 
+	/**
+	 * Stops the worker and lock monitor threads of this manager.
+	 * Queued tasks will not be executed.
+	 */
+	public void shutdown() {
+		worker.shutdown();
+		lockMonitor.shutdown();
+	}
+
 	@Override
 	public Future<Boolean> unloadPlugin(Plugin plugin, boolean force) {
-		CoreRegisteredPlugin registered = plugins.get(plugin.getName());
+		CoreRegisteredPlugin registered = getRegistered(plugin);
 		if (registered == null)
 			return CompleteFuture.getBooleanFuture(true);
 		CompletableFuture<Boolean> future = new CompletableFuture<>();
@@ -71,10 +88,7 @@ public class CorePluginManager implements PluginManager {
 	public Future<Plugin> loadPlugin(File file, Object lock) {
 		if (!file.exists())
 			throw new IllegalArgumentException("File does not exist: " + file.getPath());
-		List<Future<Plugin>> futures = internalLoadPlugins(List.of(file), lock);
-		if (futures.isEmpty())
-			return CompleteFuture.getNullFuture();
-		return futures.get(0);
+		return internalLoadPlugins(List.of(file), lock, false).get(0);
 	}
 	
 	@Override
@@ -88,15 +102,18 @@ public class CorePluginManager implements PluginManager {
 	
 	@Override
 	public List<Future<Plugin>> loadPlugins(Collection<File> files, Object lock) {
-		return internalLoadPlugins(files, lock);
+		return internalLoadPlugins(files, lock, false);
 	}
 	
 	@Override
 	public List<Future<Plugin>> loadPlugins(File directory, Object lock) {
 		if (!directory.isDirectory())
 			throw new IllegalArgumentException("Directory does not exist: ".concat(directory.getPath()));
+		File[] files = directory.listFiles();
+		if (files == null)
+			throw new IllegalArgumentException("Unable to list files of directory: " + directory.getPath());
 		logger.debug("Loading plugins from directory: {}", directory.getPath());
-		return internalLoadPlugins(List.of(directory.listFiles()), lock);
+		return internalLoadPlugins(List.of(files), lock, true);
 	}
 	
 	@Override
@@ -106,25 +123,45 @@ public class CorePluginManager implements PluginManager {
 		return internalLoadRepoPlugins(entries, lock);
 	}
 	
-	private List<Future<Plugin>> internalLoadPlugins(Collection<File> files, Object pluginLock) {
+	/**
+	 * Queues the given files for loading
+	 * @param files to load
+	 * @param pluginLock lock or null
+	 * @param skipUnloadable if true files no loader can load are skipped, otherwise a failed future is returned for them
+	 * @return futures in order of the given files (excluding skipped files)
+	 */
+	@NotNull
+	private List<Future<Plugin>> internalLoadPlugins(Collection<File> files, Object pluginLock, boolean skipUnloadable) {
 		List<Future<Plugin>> futures = new ArrayList<>(files.size());
-		final Map<File, CompletableFuture<Plugin>> keyedFutures = new HashMap<>(futures.size());
+		final Map<File, CompletableFuture<Plugin>> keyedFutures = new HashMap<>(files.size());
 		for (File file : files) {
-			CompletableFuture<Plugin> future = new CompletableFuture<>();
+			boolean canLoad = false;
+			for (var loader : loaders) {
+				if (loader.canLoad(file)) {
+					canLoad = true;
+					break;
+				}
+			}
+			if (!canLoad) {
+				if (!skipUnloadable)
+					futures.add(new CompleteFuture<>(new PluginException("No loader is able to load file: " + file.getPath())));
+				continue;
+			}
+			CompletableFuture<Plugin> future = keyedFutures.computeIfAbsent(file, (_) -> new CompletableFuture<>());
 			futures.add(future);
-			keyedFutures.put(file, future);
 		}
-		worker.queueTask(new CoreLoadPluginTask(this, keyedFutures, pluginLock));
+		if (!keyedFutures.isEmpty())
+			worker.queueTask(new CoreLoadPluginTask(this, keyedFutures, pluginLock));
 		return futures;
 	}
 	
+	@NotNull
 	private List<Future<Plugin>> internalLoadRepoPlugins(Collection<NamespacedKey> entries, Object pluginLock) {
 		List<Future<Plugin>> futures = new ArrayList<>(entries.size());
 		final Map<NamespacedKey, CompletableFuture<Plugin>> keyedFutures = new HashMap<>(futures.size());
 		for (NamespacedKey entry : entries) {
-			CompletableFuture<Plugin> future = new CompletableFuture<>();
+			CompletableFuture<Plugin> future = keyedFutures.computeIfAbsent(entry, (_) -> new CompletableFuture<>());
 			futures.add(future);
-			keyedFutures.put(entry, future);
 		}
 		worker.queueTask(new CoreLoadRepoPluginTask(this, keyedFutures, pluginLock));
 		return futures;
@@ -141,15 +178,17 @@ public class CorePluginManager implements PluginManager {
 	 */
 	@Nullable
 	PrototypePlugin preparePlugin(File file) {
-		try {
-			for (PluginLoader loader : loaders) {
+		for (PluginLoader loader : loaders) {
+			if (!loader.canLoad(file))
+				continue;
+			try {
 				PrototypePlugin plugin = loader.preparePlugin(file);
 				if (plugin == null) 
 					continue;
 				return plugin;
+			} catch (Exception e) {
+				logger.error("Error while preparing plugin: " + file.getPath(), e);
 			}
-		} catch (Exception e) {
-			logger.error("Error while preparing plugin: " + file.getPath(), e);
 		}
 		return null;
 	}
@@ -200,8 +239,8 @@ public class CorePluginManager implements PluginManager {
 	}
 
 	@Override
-	public void addFeature(NamespacedKey feature) {
-		features.add(feature);
+	public boolean addFeature(NamespacedKey feature) {
+		return features.add(feature);
 	}
 
 	@Override
@@ -211,7 +250,7 @@ public class CorePluginManager implements PluginManager {
 
 	@Override
 	public boolean lockPlugin(Plugin plugin, Object lock) {
-		CoreRegisteredPlugin registered = plugins.get(plugin.getName());
+		CoreRegisteredPlugin registered = getRegistered(plugin);
 		if (registered == null)
 			return false;
 		Objects.requireNonNull(lock, "lock");
@@ -220,7 +259,7 @@ public class CorePluginManager implements PluginManager {
 
 	@Override
 	public boolean unlockPlugin(Plugin plugin, Object lock) {
-		CoreRegisteredPlugin registered = plugins.get(plugin.getName());
+		CoreRegisteredPlugin registered = getRegistered(plugin);
 		if (registered == null)
 			return false;
 		Objects.requireNonNull(lock, "lock");
@@ -229,19 +268,27 @@ public class CorePluginManager implements PluginManager {
 
 	@Override
 	public boolean isLocked(Plugin plugin) {
-		if (plugin == null)
-			throw new IllegalArgumentException("Plugin can not be null!");
-		CoreRegisteredPlugin registered = plugins.get(plugin.getName());
+		Objects.requireNonNull(plugin, "plugin");
+		CoreRegisteredPlugin registered = getRegistered(plugin);
 		if (registered == null)
 			return false;
 		return registered.isLocked();
 	}
+	
+	@Override
+	public boolean isLocked(Plugin plugin, Object lock) {
+		Objects.requireNonNull(plugin, "plugin");
+		Objects.requireNonNull(lock, "lock");
+		CoreRegisteredPlugin registered = getRegistered(plugin);
+		if (registered == null)
+			return false;
+		return registered.isLocked(lock);
+	}
 
 	@Override
 	public int clearLocks(Plugin plugin) {
-		if (plugin == null)
-			throw new IllegalArgumentException("Plugin can not be null!");
-		CoreRegisteredPlugin registered = plugins.get(plugin.getName());
+		Objects.requireNonNull(plugin, "plugin");
+		CoreRegisteredPlugin registered = getRegistered(plugin);
 		if (registered == null)
 			return 0;
 		return registered.clearLocks();
@@ -249,9 +296,8 @@ public class CorePluginManager implements PluginManager {
 
 	@Override
 	public int lockCount(Plugin plugin) {
-		if (plugin == null)
-			throw new IllegalArgumentException("Plugin can not be null!");
-		CoreRegisteredPlugin registered = plugins.get(plugin.getName());
+		Objects.requireNonNull(plugin, "plugin");
+		CoreRegisteredPlugin registered = getRegistered(plugin);
 		if (registered == null)
 			return 0;
 		return registered.lockCount();
@@ -259,14 +305,38 @@ public class CorePluginManager implements PluginManager {
 	
 	@Override
 	public boolean isKeepLoaded(Plugin plugin) {
-		CoreRegisteredPlugin pl = plugins.get(plugin.getName());
-		return pl.isKeepLoaded();
+		CoreRegisteredPlugin pl = getRegistered(plugin);
+		return pl != null ? pl.isKeepLoaded() : false;
 	}
 	
 	@Override
 	public void setKeepLoaded(Plugin plugin, boolean keepLoaded) {
-		CoreRegisteredPlugin pl = plugins.get(plugin.getName());
+		CoreRegisteredPlugin pl = getRegistered(plugin);
+		if (pl == null)
+			return;
 		pl.setKeepLoaded(keepLoaded);
+	}
+
+	/**
+	 * Returns the registration of the given plugin instance
+	 * @param plugin to get
+	 * @return registration or null if this instance is not registered
+	 */
+	@Nullable
+	private CoreRegisteredPlugin getRegistered(Plugin plugin) {
+		Objects.requireNonNull(plugin, "plugin");
+		CoreRegisteredPlugin registered = plugins.get(plugin.getName());
+		if (registered == null || registered.prototype.getPlugin() != plugin)
+			return null; // not registered or a stale instance of a previous load
+		return registered;
+	}
+	
+	/**
+	 * Returns all registered plugins
+	 * @return registered plugins
+	 */
+	Collection<CoreRegisteredPlugin> getRegisteredPlugins() {
+		return plugins.values();
 	}
 
 	Log getLogger() {
@@ -299,6 +369,7 @@ public class CorePluginManager implements PluginManager {
 	
 	private static class AtlasSystemPlugin implements Plugin {
 
+		@NotNull
 		private final Version version = new Version("v0.0.0-dev");
 		
 		@Override
@@ -367,13 +438,13 @@ public class CorePluginManager implements PluginManager {
 		}
 
 		@Override
-		public boolean isLoaded() {
-			return true;
+		public void destroy() {
+			// not required
 		}
 
 		@Override
-		public boolean isEnabled() {
-			return true;
+		public PluginState getState() {
+			return PluginState.ENABLED;
 		}
 
 		@Override
@@ -426,6 +497,11 @@ public class CorePluginManager implements PluginManager {
 			return List.of();
 		}
 
+		/**
+		 * The system plugin is not loaded by a loader and has no prototype
+		 * @return null
+		 */
+		@Nullable
 		@Override
 		public PrototypePlugin getPrototype() {
 			return null;
@@ -452,7 +528,7 @@ public class CorePluginManager implements PluginManager {
 		@Override
 		public boolean contains(Object o) {
 			if (o instanceof Plugin plugin) {
-				CoreRegisteredPlugin registered = plugins.get(plugin.getName());
+				CoreRegisteredPlugin registered = getRegistered(plugin);
 				if (registered == null)
 					return false;
 				if (registered.prototype.getPlugin() == plugin)
@@ -463,32 +539,32 @@ public class CorePluginManager implements PluginManager {
 
 		@Override
 		public boolean add(Plugin e) {
-			return false;
+			throw new UnsupportedOperationException("Plugins can only be added by loading them");
 		}
 
 		@Override
 		public boolean remove(Object o) {
-			return false;
+			throw new UnsupportedOperationException("Plugins can only be removed by unloading them");
 		}
 
 		@Override
 		public boolean addAll(Collection<? extends Plugin> c) {
-			return false;
+			throw new UnsupportedOperationException("Plugins can only be added by loading them");
 		}
 
 		@Override
 		public boolean removeAll(Collection<?> c) {
-			return false;
+			throw new UnsupportedOperationException("Plugins can only be removed by unloading them");
 		}
 
 		@Override
 		public boolean retainAll(Collection<?> c) {
-			return false;
+			throw new UnsupportedOperationException("Plugins can only be removed by unloading them");
 		}
 
 		@Override
 		public void clear() {
-			// not required
+			throw new UnsupportedOperationException("Plugins can only be removed by unloading them");
 		}
 		
 	}

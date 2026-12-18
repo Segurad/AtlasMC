@@ -20,6 +20,14 @@ public interface PrototypePlugin {
 	Plugin create() throws IOException;
 	
 	/**
+	 * Destroys the created Plugin by {@link Plugin#destroy()} and releases all resources held for it e.g. its class loader.
+	 * Afterwards a new Plugin may be created.
+	 * Does nothing if no Plugin is created.
+	 * @throws IllegalStateException if the Plugin is still loaded
+	 */
+	void destroy();
+
+	/**
 	 * Returns whether or not the plugin is already created
 	 * @return true if created
 	 */

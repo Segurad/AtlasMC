@@ -39,7 +39,7 @@ public class EntityTypeTest {
 					Assertions.fail("Missing entity type: " + name + "(" + protocolID + ")");
 				} else {
 					if (type.getID() != protocolID) {
-						Assertions.fail("ID missmatch for entity type " + name + " was " + type.getID() + " expected " + protocolID);
+						Assertions.fail("ID mismatch for entity type " + name + " was " + type.getID() + " expected " + protocolID);
 					}
 				}
 			});

@@ -1,5 +1,7 @@
 package de.atlasmc.core.node.world.chunkprovider;
 
+import java.util.Objects;
+
 import de.atlasmc.core.node.block.CoreBlockAccess;
 import de.atlasmc.node.WorldLocation;
 import de.atlasmc.node.block.Block;
@@ -21,15 +23,9 @@ public abstract class CoreAbstractChunkProvider implements ChunkProvider {
 	protected final ChunkLoader loader;
 	
 	public CoreAbstractChunkProvider(World world, ChunkGenerator generator, ChunkLoader loader) {
-		if (world == null)
-			throw new IllegalArgumentException("World can not be null!");
-		if (generator == null)
-			throw new IllegalArgumentException("Generator can not be null!");
-		if (loader == null)
-			throw new IllegalArgumentException("Load can not be null!");
-		this.world = world;
-		this.generator = generator;
-		this.loader = loader;
+		this.world = Objects.requireNonNull(world, "world");
+		this.generator = Objects.requireNonNull(generator, "generator");
+		this.loader = Objects.requireNonNull(loader, "loader");
 	}
 	
 	@Override

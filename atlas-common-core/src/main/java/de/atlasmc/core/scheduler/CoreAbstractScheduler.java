@@ -1,8 +1,10 @@
 package de.atlasmc.core.scheduler;
 
+import java.lang.Thread.UncaughtExceptionHandler;
 import java.util.Arrays;
 import java.util.Objects;
 
+import de.atlasmc.log.Log;
 import de.atlasmc.plugin.Plugin;
 import de.atlasmc.plugin.PluginHandle;
 import de.atlasmc.scheduler.AtlasTask;
@@ -18,87 +20,112 @@ public abstract class CoreAbstractScheduler implements Scheduler {
 	private volatile Scheduler[] children;
 	protected final LinkedListIterator<CoreRegisteredTask> asyncIt;
 	protected final LinkedListIterator<CoreRegisteredTask> syncIt;
+	protected final Object syncInsertLock = new Object();
+	protected final Object asyncInsertLock = new Object();
 
 	/**
 	 * If this task has been shutdown
 	 */
 	private volatile boolean dead;
+	/**
+	 * Tick of sync tasks advanced by {@link #runSyncTasks()}
+	 */
+	private volatile long syncTick;
+	/**
+	 * Tick of async tasks advanced by {@link #tickTasks(CoreSchedulerThread)}
+	 */
+	private volatile long asyncTick;
+	protected final Log log;
+	private final UncaughtExceptionHandler asyncExceptionHandler;
 	
-	public CoreAbstractScheduler() {
+	public CoreAbstractScheduler(Log log) {
+		this.log = Objects.requireNonNull(log, "log");
 		this.syncTasks = new ConcurrentLinkedList<>();
 		this.asyncTasks = new ConcurrentLinkedList<>();
 		this.asyncIt = asyncTasks.iterator();
 		this.syncIt = syncTasks.iterator();
+		this.asyncExceptionHandler = (_, e) -> {
+			log.error("Error while executing async task!", e);
+		};
 	}
 	
 	@Override
 	public AtlasTask runSyncTask(PluginHandle plugin, Runnable task) {
-		return runSyncTaskLater(plugin, task, 0);
+		return runSyncTaskLater(plugin, task, 1);
 	}
 
 	@Override
 	public AtlasTask runSyncTaskLater(PluginHandle plugin, Runnable task, long delay) {
 		AtlasTask atask = asTask(task);
-		addSyncTask(new CoreDelayedTask(plugin, atask, delay));
+		sync(new CoreDelayedTask(plugin, atask, syncTick, delay));
 		return atask;
 	}
 
 	@Override
 	public AtlasTask runSyncTaskFor(PluginHandle plugin, Runnable task, long delay, long period, long repeats) {
 		AtlasTask atask = asTask(task);
-		addSyncTask(new CoreCountedRepeatingTask(plugin, atask, delay, period, repeats));
+		sync(new CoreCountedRepeatingTask(plugin, atask, syncTick, delay, period, repeats));
 		return atask;
 	}
 
 	@Override
 	public AtlasTask runSyncRepeatingTask(PluginHandle plugin, Runnable task, long delay, long period) {
 		AtlasTask atask = asTask(task);
-		addSyncTask(new CoreRepeatingTask(plugin, atask, delay, period));
+		sync(new CoreRepeatingTask(plugin, atask, syncTick, delay, period));
 		return atask;
 	}
 
 	@Override
 	public AtlasTask runAsyncTask(PluginHandle plugin, Runnable task) {
-		AtlasTask atask = asTask(task);
-		addAsyncTask(new CoreDelayedTask(plugin, atask, 0));
-		return atask;
+		return runAsyncTaskLater(plugin, task, 1);
 	}
 
 	@Override
 	public AtlasTask runAsyncTaskLater(PluginHandle plugin, Runnable task, long delay) {
 		AtlasTask atask = asTask(task);
-		addAsyncTask(new CoreDelayedTask(plugin, atask, delay));
+		async(new CoreDelayedTask(plugin, atask, asyncTick, delay));
 		return atask;
 	}
 
 	@Override
 	public AtlasTask runAsyncTaskFor(PluginHandle plugin, Runnable task, long delay, long period, long repeats) {
 		AtlasTask atask = asTask(task);
-		addAsyncTask(new CoreRepeatingTask(plugin, atask, delay, period));
+		async(new CoreCountedRepeatingTask(plugin, atask, asyncTick, delay, period, repeats));
 		return atask;
 	}
 
 	@Override
 	public AtlasTask runAsyncRepeatingTask(PluginHandle plugin, Runnable task, long delay, long period) {
 		AtlasTask atask = asTask(task);
-		addAsyncTask(new CoreRepeatingTask(plugin, atask, delay, period));
+		async(new CoreRepeatingTask(plugin, atask, asyncTick, delay, period));
 		return atask;
 	}
 	
-	/**
-	 * Adds a task for sync scheduling to this Scheduler
-	 * @param task
-	 */
-	protected void addSyncTask(CoreRegisteredTask task) {
-		syncTasks.add(task);
+	private void sync(CoreRegisteredTask task) {
+		scheduleTask(syncInsertLock, syncTasks, task);
 	}
 	
-	/**
-	 * Adds a task for async scheduling to this Scheduler
-	 * @param task
-	 */
-	protected void addAsyncTask(CoreRegisteredTask task) {
-		asyncTasks.add(task);
+	private void async(CoreRegisteredTask task) {
+		scheduleTask(asyncInsertLock, asyncTasks, task);
+	}
+	
+	private void scheduleTask(Object lock, ConcurrentLinkedList<CoreRegisteredTask> queue,  CoreRegisteredTask task) {
+		if (dead) {
+			task.task.notifyShutdown();
+			return;
+		}
+		synchronized (lock) {
+			var iter = queue.iterator();
+			var taskTick = task.nextTick;
+			while (iter.hasNext()) {
+				var next = iter.next();
+				if (taskTick >= next.nextTick)
+					continue;
+				iter.addBefore(task);
+				return;
+			}
+			iter.add(task);
+		}
 	}
 	
 	@Override
@@ -114,22 +141,44 @@ public abstract class CoreAbstractScheduler implements Scheduler {
 			this.children = null;
 		}
 		for (CoreRegisteredTask task : asyncTasks) {
-			task.getTask().notifiyShutdown();
+			task.task.notifyShutdown();
 		}
 		asyncTasks.clear();
 		for (CoreRegisteredTask task : syncTasks) {
-			task.getTask().notifiyShutdown();
+			task.task.notifyShutdown();
 		}
 		syncTasks.clear();
 	}
 	
 	@Override
-	public void runNextTasks() {
-		if (dead || syncTasks.isEmpty())
+	public void runSyncTasks() {
+		if (dead)
 			return;
-		for (CoreRegisteredTask task = syncIt.gotoHead(); syncIt.hasNext(); task = syncIt.next()) {
-			if (tickSyncTask(task))
+		final long tick;
+		synchronized (syncInsertLock) {
+			tick = ++syncTick;
+		}
+		if (syncTasks.isEmpty())
+			return;
+		syncIt.reset();
+		while (syncIt.hasNext()) {
+			var next = syncIt.next();
+			if (next.nextTick > tick)
+				break;
+			var task = next.task;
+			if (task.isCancelled()) {
 				syncIt.remove();
+				continue;
+			}
+			try {
+				task.run();
+			} catch(Throwable e) {
+				log.error("Error while executing sync task: " + task.getClass().getName(), e);
+				task.cancel();
+			}
+			syncIt.remove();
+			if (!task.isCancelled() && next.nextTick(tick) != -1) // reschedule task if not expired
+				sync(next);
 		}
 	}
 	
@@ -140,6 +189,8 @@ public abstract class CoreAbstractScheduler implements Scheduler {
 	
 	@Override
 	public synchronized boolean addChild(Scheduler scheduler) {
+		if (dead)
+			throw new IllegalStateException("Scheduler is dead!");
 		if (scheduler.isDead())
 			throw new IllegalArgumentException("Child is dead!");
 		var children = this.children;
@@ -161,6 +212,8 @@ public abstract class CoreAbstractScheduler implements Scheduler {
 	public synchronized boolean removeChild(Scheduler scheduler) {
 		Objects.requireNonNull(scheduler);
 		var children = this.children;
+		if (children == null)
+			return false;
 		final int length = children.length;
 		for (int i = 0; i < length; i++) {
 			var child = children[i];
@@ -187,10 +240,36 @@ public abstract class CoreAbstractScheduler implements Scheduler {
 	protected void tickTasks(CoreSchedulerThread master) {
 		if (dead)
 			return;
+		final long tick;
+		synchronized (asyncInsertLock) {
+			tick = ++asyncTick;
+		}
 		if (!asyncTasks.isEmpty()) {
-			for (CoreRegisteredTask task = asyncIt.gotoHead(); asyncIt.hasNext(); task = asyncIt.next()) {
-				if (tickAsyncTask(master, task))
+			asyncIt.reset();
+			while (asyncIt.hasNext()) {
+				var next = asyncIt.next();
+				if (next.nextTick > tick)
+					break;
+				var task = next.task;
+				if (task.isCancelled()) {
 					asyncIt.remove();
+					continue;
+				}
+				if (next.running) {
+					if (next.skipped++ == 0) // warn on first skip, the total is reported when the task runs again
+						log.warn("Skipped execution of async task {} of plugin {} at tick {}, previous execution is still running", task.getClass().getName(), next.plugin.getPlugin().getName(), tick);
+				} else {
+					if (next.skipped > 0) {
+						log.warn("Async task {} of plugin {} skipped {} executions while the previous execution was running", task.getClass().getName(), next.plugin.getPlugin().getName(), next.skipped);
+						next.skipped = 0;
+					}
+					next.running = true;
+					if (!master.runAsyncTask(next, asyncExceptionHandler))
+						next.running = false;
+				}
+				asyncIt.remove();
+				if (!task.isCancelled() && next.nextTick(tick) != -1) // reschedule task if not expired
+					async(next);
 			}
 		}
 		var children = this.children;
@@ -202,33 +281,9 @@ public abstract class CoreAbstractScheduler implements Scheduler {
 		}
 	}
 	
-	/**
-	 * Ticks a sync tasks and adds it to {@link #nextSyncTask} when executed on the next tick
-	 * @param task
-	 * @return true if task is dead
-	 */
-	private boolean tickSyncTask(CoreRegisteredTask task) {
-		task.tick();
-		if (task.isRunnable())
-			task.getTask().run();
-		return task.isDead();
-	}
-	
-	/**
-	 * Ticks a async task and executes it if possible
-	 * @param master
-	 * @param task
-	 * @return true if dead
-	 */
-	private boolean tickAsyncTask(CoreSchedulerThread master, CoreRegisteredTask task) {
-		task.tick();
-		if (task.isRunnable())
-			master.fetchWorker(task);
-		return task.isDead();
-	}
-	
 	@NotNull
 	private AtlasTask asTask(Runnable task) {
+		Objects.requireNonNull(task, "task");
 		if (task instanceof AtlasTask atlasTask) {
 			return atlasTask;
 		} else {
@@ -237,44 +292,58 @@ public abstract class CoreAbstractScheduler implements Scheduler {
 	}
 	
 	@Override
-	public void removeAllTasks(Plugin plugin) {
-		removeTasks(asyncTasks, plugin, true);
+	public boolean unregisterPlugin(Plugin plugin) {
+		boolean changes = removeTasks(asyncTasks, plugin, true) |
 		removeTasks(syncTasks, plugin, true);
 		var children = this.children;
 		if (children != null) {
 			for (Scheduler child : children)
-				child.removeAllTasks(plugin);
+				if (child.unregisterPlugin(plugin))
+					changes = true;
 		}
+		return changes;
 	}
 	
 	@Override
-	public void removeTasks(PluginHandle plugin) {
-		removeTasks(asyncTasks, plugin, false);
+	public boolean unregisterPluginHandle(PluginHandle plugin) {
+		boolean changes = removeTasks(asyncTasks, plugin, false) |
 		removeTasks(syncTasks, plugin, false);
 		var children = this.children;
 		if (children != null) {
 			for (Scheduler child : children)
-				child.removeTasks(plugin);
+				if (child.unregisterPluginHandle(plugin))
+					changes = true;
 		}
+		return changes;
 	}
 	
 	@Override
-	public Scheduler createScheduler() {
-		return new CoreChildScheduler(this);
+	public Scheduler createScheduler(Log log) {
+		CoreChildScheduler child = new CoreChildScheduler(this, log);
+		addChild(child);
+		return child;
 	}
 	
-	private void removeTasks(ConcurrentLinkedList<CoreRegisteredTask> tasks, PluginHandle plugin, boolean byPlugin) {
+	@Override
+	public Log getLogger() {
+		return log;
+	}
+	
+	private boolean removeTasks(ConcurrentLinkedList<CoreRegisteredTask> tasks, PluginHandle plugin, boolean byPlugin) {
 		if (tasks.isEmpty())
-			return;
+			return false;
 		var it = tasks.iterator();
+		boolean changes = false;
 		while (it.hasNext()) {
 			var task = it.next();
-			var pl = task.getPlugin();
+			var pl = task.plugin;
 			if (pl == plugin || (byPlugin && pl.getPlugin() == plugin)) {
 				it.remove();
-				task.getTask().cancel();
+				task.task.cancel();
+				changes = true;
 			}
 		}
+		return changes;
 	}
 	
 }

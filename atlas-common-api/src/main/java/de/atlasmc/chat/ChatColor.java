@@ -1,11 +1,13 @@
 package de.atlasmc.chat;
 
 import java.util.List;
+import java.util.Objects;
 
 import de.atlasmc.Color;
 import de.atlasmc.ColorValue;
 import de.atlasmc.IDHolder;
 import de.atlasmc.chat.component.ChatComponent;
+import de.atlasmc.util.annotation.Nullable;
 import de.atlasmc.util.enums.EnumName;
 import de.atlasmc.util.enums.EnumUtil;
 
@@ -27,11 +29,11 @@ public enum ChatColor implements EnumName, IDHolder, ColorValue {
 	LIGHT_PURPLE('d', Color.fromRGB(0xFF55FF)),
 	YELLOW('e', Color.fromRGB(0xFFFF55)),
 	WHITE('f', Color.fromRGB(0xFFFFFF)),
-	OBFUSCATED('k', ""), // TODO research obfuscated console format
+	OBFUSCATED('k', "\033[5m"), // no ANSI equivalent, slow blink is used to show animated text. Unsupported terminals print the text unformatted
 	BOLD('l', "\033[1m"),
-	STRIKETHROUGH('m', ""), // TODO research strike through console format
+	STRIKETHROUGH('m', "\033[9m"), // ANSI crossed-out, not supported by the legacy windows console host
 	UNDERLINE('n', "\033[4m"),
-	ITALIC('o', ""), // TODO research italic console format
+	ITALIC('o', "\033[3m"), // ANSI italic, not supported by the legacy windows console host
 	RESET('r', "\033[0m");
 	
 	private final char formatID;
@@ -109,6 +111,7 @@ public enum ChatColor implements EnumName, IDHolder, ColorValue {
 		}
 	}
 
+	@Nullable
 	public static ChatColor getByFormatID(char id) {
 		for (ChatColor c : EnumUtil.getValues(ChatColor.class)) {
 			if (c.getFormatID() == id) 
@@ -118,8 +121,7 @@ public enum ChatColor implements EnumName, IDHolder, ColorValue {
 	}
 	
 	public static ChatColor getByColor(Color color) {
-		if (color == null)
-			throw new IllegalArgumentException("Color can not be null!");
+		Objects.requireNonNull(color, "color");
 		List<ChatColor> colors = EnumUtil.getValues(ChatColor.class);
 		final int size = colors.size();
 		for (int i = 0; i < size; i++) {

@@ -1,26 +1,15 @@
 package de.atlasmc.core.scheduler;
 
+import de.atlasmc.log.Log;
 import de.atlasmc.util.ThreadWatchdog;
 
 public class CoreAtlasScheduler extends CoreAbstractScheduler {
 	
 	private CoreSchedulerThread thread;
 	
-	public CoreAtlasScheduler() {
-		this(0, 6000, 600);
-	}
-	
-	/**
-	 * 
-	 * @param parent
-	 * @param minWorkers
-	 * @param workerMaxIdleTime in millis
-	 * @param asyncWorkerGCTime in ticks or -1 to disable
-	 */
-	public CoreAtlasScheduler(int minWorkers, int workerMaxIdleTime, int asyncWorkerGCTime) {
-		super();
-		thread = new CoreSchedulerThread(this, minWorkers, workerMaxIdleTime, asyncWorkerGCTime);
-		thread.setDaemon(true);
+	public CoreAtlasScheduler(Log log) {
+		super(log);
+		thread = new CoreSchedulerThread(this);
 		thread.start();
 		ThreadWatchdog.watch(thread);
 	}

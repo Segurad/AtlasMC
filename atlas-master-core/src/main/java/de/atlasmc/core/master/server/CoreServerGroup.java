@@ -10,7 +10,7 @@ import de.atlasmc.master.server.Server;
 import de.atlasmc.master.server.ServerGroup;
 import de.atlasmc.master.server.ServerGroupBuilder;
 import de.atlasmc.network.server.ServerConfig;
-import de.atlasmc.tick.Tickable;
+import de.atlasmc.threads.Tickable;
 
 public class CoreServerGroup implements Tickable, ServerGroup  {
 	

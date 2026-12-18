@@ -6,23 +6,20 @@ import de.atlasmc.scheduler.AtlasTask;
 class CoreRepeatingTask extends CoreRegisteredTask {
 
 	private final long period;
-	private long delay;
 	
-	public CoreRepeatingTask(PluginHandle plugin, AtlasTask task, long delay, long period) {
+	public CoreRepeatingTask(PluginHandle plugin, AtlasTask task, long tick, long delay, long period) {
 		super(plugin, task);
-		this.period = period-1;
-		this.delay = delay;
+		if (period < 1)
+			throw new IllegalArgumentException("Period can not be lower than 1: " + period);
+		this.nextTick = tick + delay;
+		this.period = period;
 	}
 
 	@Override
-	public void tick() {
-		if (delay <= 0) delay = period;
-		delay--;
-	}
-
-	@Override
-	public boolean isRunnable() {
-		return delay <= 0;
+	public long nextTick(long currentTick) {
+		var next = nextPeriod(period, currentTick);
+		nextTick = next;
+		return next;
 	}
 
 }

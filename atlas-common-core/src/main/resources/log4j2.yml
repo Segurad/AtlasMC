@@ -40,7 +40,7 @@ Configuration:
       Policies:
         TimeBasedTriggeringPolicy: {}
         OnStartupTriggeringPolicy:
-            minSize: 1
+          minSize: 1
     - name: socketLogFile
       fileName: "${logDir}/socket/latest.log"
       filePattern: "${logDir}/socket/log_%d{yyyy-MM-dd}.log"

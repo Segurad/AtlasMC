@@ -5,7 +5,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
-import de.atlasmc.plugin.Plugin;
 import de.atlasmc.plugin.PluginHandle;
 import de.atlasmc.util.annotation.NotNull;
 import de.atlasmc.util.annotation.Nullable;
@@ -92,31 +91,9 @@ public class ContextHandlerList<T> extends HandlerList {
 	}
 	
 	@Override
-	public synchronized void unregisterAllListener(Plugin plugin) {
-		Objects.requireNonNull("plugin");
-		try {
-			modLock.lock();
-			if (defaultExecutor != null && defaultExecutor.plugin.getPlugin() == plugin)
-				defaultExecutor = null;
-			globalExecutors = super.internalUnregister(plugin, globalExecutors, true);
-			super.internalUnregister(plugin, contextExecutors, true);
-		} finally {
-			modLock.unlock();
-		}
-	}
-	
-	@Override
-	public synchronized void unregisterListener(PluginHandle plugin) {
-		Objects.requireNonNull("plugin");
-		try {
-			modLock.lock();
-			if (defaultExecutor != null && defaultExecutor.plugin == plugin)
-				defaultExecutor = null;
-			globalExecutors = super.internalUnregister(plugin, globalExecutors, false);
-			super.internalUnregister(plugin, contextExecutors, false);
-		} finally {
-			modLock.unlock();
-		}
+	protected boolean internalUnregister(PluginHandle plugin, boolean byPlugin) {
+		return super.internalUnregister(plugin, byPlugin) |
+				internalUnregister(plugin, contextExecutors, byPlugin);
 	}
 	
 }

@@ -1,7 +1,7 @@
 package de.atlasmc.core.cache;
 
 import de.atlasmc.log.Logging;
-import de.atlasmc.tick.TickingThread;
+import de.atlasmc.threads.TickingThread;
 
 class CoreCacheWorker extends TickingThread {
 	

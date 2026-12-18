@@ -44,39 +44,45 @@ class EventDefaultListenerPresentsTest {
 	@Disabled("Waiting for implementation")
 	@Test
 	void testBlockEvents() throws Exception {
-		testEventPacket("de.atlasmc.event.block");
+		testEventPacket("de.atlasmc.node.event.block");
 	}
 	
 	@Disabled("Waiting for implementation")
 	@Test
 	void testEntityEvents() throws Exception {
-		testEventPacket("de.atlasmc.event.entity");
+		testEventPacket("de.atlasmc.node.event.entity");
 	}
 	
 	@Disabled("Waiting for implementation")
 	@Test
 	void testInventoryEvents() throws Exception {
 		initDefaultExecutor(new CoreInventoryListener());
-		testEventPacket("de.atlasmc.event.inventory");
+		testEventPacket("de.atlasmc.node.event.inventory");
 	}
 	
 	@Disabled("Waiting for implementation")
 	@Test
 	void testNetworkEvents() throws Exception {
-		testEventPacket("de.atlasmc.event.network");
+		testEventPacket("de.atlasmc.node.event.network");
 	}
 	
 	@Disabled("Waiting for implementation")
 	@Test
 	void testPlayerEvents() throws Exception {
 		initDefaultExecutor(new CorePlayerListener());
-		testEventPacket("de.atlasmc.event.player");
+		testEventPacket("de.atlasmc.node.event.player");
 	}
 	
 	@Disabled("Waiting for implementation")
 	@Test
-	void testProxyEvents() throws Exception {
-		testEventPacket("de.atlasmc.event.proxy");
+	void testServerEvents() throws Exception {
+		testEventPacket("de.atlasmc.node.event.server");
+	}
+	
+	@Disabled("Waiting for implementation")
+	@Test
+	void testSocketEvents() throws Exception {
+		testEventPacket("de.atlasmc.node.event.socket");
 	}
 	
 	void testEventPacket(String packet) throws Exception {

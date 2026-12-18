@@ -17,6 +17,6 @@ public interface TrackingTarget<T extends Entity> {
 	Collection<T> getEntities(int x, int z);
 	
 	@NotNull
-	<C extends Collection<T>> C getEntities(int x, int z, C entities);
+	<C extends Collection<T>> C getEntities(int x, int z, @NotNull C entities);
 	
 }

@@ -30,7 +30,7 @@ public class IndirectPalette<E> extends AbstractIndirectPalette<E> {
 			writeVarInt(highestEntry+1, buf);
 			for (int i = 0; i <= highestEntry; i++) {
 				Entry<E> entry = valueToEntry.get(i);
-				writeVarInt(entry != null ? i : 0,  buf);
+				writeVarInt(entry != null ? entry.globalValue : 0,  buf);
 			}
 		}
 		// write data

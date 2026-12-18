@@ -3,18 +3,25 @@ package de.atlasmc.util.map;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Map.Entry;
+
+import de.atlasmc.util.annotation.NotNull;
+
 import java.util.Set;
 
 public interface Multimap<K, V> {
 	
+	@NotNull
 	public static <K, V> Multimap<K, V> of() {
 		return ImmutableMultimap.getEmpty();
 	}
 
+	@NotNull
 	Set<K> keySet();
 	
+	@NotNull
 	Collection<Collection<V>> values();
 	
+	@NotNull
 	Set<Entry<K, Collection<V>>> entrySet();
 
 	/**

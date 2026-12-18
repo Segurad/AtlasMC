@@ -1,7 +1,7 @@
 package de.atlasmc.core.registry;
 
 import de.atlasmc.NamespacedKey;
-import de.atlasmc.plugin.PluginHandle;
+import de.atlasmc.io.ProtocolException;
 import de.atlasmc.registry.ProtocolRegistry;
 import de.atlasmc.registry.ProtocolRegistryValue;
 import de.atlasmc.registry.RegistryEntry;
@@ -10,8 +10,16 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 
+/**
+ * {@link ProtocolRegistry} where the first entry registered with a id claims it, see {@link ProtocolRegistry} for the contract.
+ * {@link #onAdd(RegistryEntry)} and {@link #onRemove(RegistryEntry)} are called within the modify lock,
+ * replacing a entry calls {@link #onRemove(RegistryEntry)} for the old entry before {@link #onAdd(RegistryEntry)} for the new one.
+ */
 public class CoreProtocolRegistry<T extends ProtocolRegistryValue> extends CoreInstanceRegistry<T> implements ProtocolRegistry<T> {
-	
+
+	/**
+	 * Entries by the id they claimed
+	 */
 	private final Int2ObjectMap<RegistryEntry<T>> ENTRY_BY_ID;
 	
 	public CoreProtocolRegistry(NamespacedKey key, Class<?> type) {
@@ -20,21 +28,16 @@ public class CoreProtocolRegistry<T extends ProtocolRegistryValue> extends CoreI
 	}
 	
 	@Override
-	public RegistryEntry<T> register(PluginHandle plugin, CharSequence key, T value) {
-		return super.register(plugin, key, value);
-	}
-	
-	@Override
 	protected void onAdd(RegistryEntry<T> entry) {
 		var id = entry.value().getID();
 		if (id == -1)
 			return;
-		ENTRY_BY_ID.put(id, entry);
+		ENTRY_BY_ID.putIfAbsent(id, entry); // first entry claims the id, later entries with this id e.g. server side overloads do not
 	}
-	
+
 	@Override
 	protected void onRemove(RegistryEntry<T> entry) {
-		ENTRY_BY_ID.remove(entry.value().getID(), entry);
+		ENTRY_BY_ID.remove(entry.value().getID(), entry); // only releases the id if this entry claimed it
 	}
 	
 	@Override
@@ -46,6 +49,14 @@ public class CoreProtocolRegistry<T extends ProtocolRegistryValue> extends CoreI
 	public T getByID(int id) {
 		RegistryEntry<T> entry = ENTRY_BY_ID.get(id);
 		return entry == null ? null : entry.value();
+	}
+	
+	@Override
+	public T getByIDSafe(int id) {
+		RegistryEntry<T> entry = ENTRY_BY_ID.get(id);
+		if (entry == null)
+			throw new ProtocolException("No registry (" + this + ") value found with id: " + id);
+		return entry.value();
 	}
 	
 	@Override

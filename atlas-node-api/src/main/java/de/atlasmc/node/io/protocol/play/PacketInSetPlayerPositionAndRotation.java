@@ -5,7 +5,7 @@ import de.atlasmc.node.Location;
 import de.atlasmc.node.io.protocol.PlayerConnection;
 
 @DefaultPacketID(packetID = PacketPlay.IN_SET_PLAYER_POSITION_AND_ROTATION, definition = "move_player_pos_rot")
-public class PacketInSetPlayerPositionAndRotation extends PacketInSetPlayerPosition implements PacketPlayIn {
+public class PacketInSetPlayerPositionAndRotation extends PacketInSetPlayerPosition {
 	
 	public float yaw;
 	public float pitch;

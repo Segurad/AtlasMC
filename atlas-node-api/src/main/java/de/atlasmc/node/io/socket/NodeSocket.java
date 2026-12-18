@@ -7,7 +7,7 @@ import de.atlasmc.io.connection.ConnectionHandler;
 import de.atlasmc.io.socket.SocketConfig;
 import de.atlasmc.log.LogHolder;
 import de.atlasmc.network.socket.AtlasSocket;
-import de.atlasmc.tick.Tickable;
+import de.atlasmc.threads.Tickable;
 
 /**
  * Socket which is running on this AltasNode

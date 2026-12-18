@@ -16,10 +16,15 @@ import de.atlasmc.util.annotation.Nullable;
  */
 public class CompleteFuture<V> implements Future<V> {
 	
+	@NotNull
 	private static final Future<?> NULL_RESULT_FUTURE = new CompleteFuture<>(null);
+	@NotNull
 	private static final Future<?> EMPTY_LIST_FUTURE = new CompleteFuture<>(List.of());
+	@NotNull
 	private static final Future<?> EMPTY_MAP_FUTURE = new CompleteFuture<>(Map.of());
+	@NotNull
 	private static final Future<Boolean> TRUE_FUTURE = new CompleteFuture<>(Boolean.TRUE);
+	@NotNull
 	private static final Future<Boolean> FALSE_FUTURE = new CompleteFuture<>(Boolean.FALSE);
 	
 	private final V result;
@@ -146,6 +151,7 @@ public class CompleteFuture<V> implements Future<V> {
 	 * @param value
 	 * @return future
 	 */
+	@NotNull
 	public static Future<Boolean> getBooleanFuture(boolean value) {
 		return value ? TRUE_FUTURE : FALSE_FUTURE;
 	}

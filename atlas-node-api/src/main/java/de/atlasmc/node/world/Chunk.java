@@ -8,7 +8,7 @@ import de.atlasmc.node.block.data.BlockData;
 import de.atlasmc.node.block.tile.TileEntity;
 import de.atlasmc.node.entity.Entity;
 import de.atlasmc.node.util.VariableValueArray;
-import de.atlasmc.tick.Tickable;
+import de.atlasmc.threads.Tickable;
 import de.atlasmc.util.ViewerSet;
 import de.atlasmc.util.annotation.NotNull;
 

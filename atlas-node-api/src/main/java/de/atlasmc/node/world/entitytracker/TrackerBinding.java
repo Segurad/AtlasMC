@@ -1,5 +1,7 @@
 package de.atlasmc.node.world.entitytracker;
 
+import de.atlasmc.util.annotation.Nullable;
+
 /**
  * Class for updating informations form the entity to the tracker
  */
@@ -17,7 +19,7 @@ public interface TrackerBinding {
 	 * Sets the perception of this entity
 	 * @param perception
 	 */
-	void updatePerception(EntityPerception perception);
+	void updatePerception(@Nullable EntityPerception perception);
 	
 	/**
 	 * Updates the ticking state of this entity

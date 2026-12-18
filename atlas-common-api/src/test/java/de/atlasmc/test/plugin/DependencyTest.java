@@ -186,7 +186,7 @@ public class DependencyTest {
 	@Test
 	public void testParseOrderAndType() {
 		assertDependency(Dependency.of("-? test"), "test", Order.BEFORE, Type.OPTIONAL, MatchOperation.ANY, null, null);
-		assertDependency(Dependency.of("~! test"), "test", Order.WHATEVER, Type.INCOMPATIPLE, MatchOperation.ANY, null, null);
+		assertDependency(Dependency.of("~! test"), "test", Order.WHATEVER, Type.INCOMPATIBLE, MatchOperation.ANY, null, null);
 		assertDependency(Dependency.of("+* test"), "test", Order.AFTER, Type.REQUIRED, MatchOperation.ANY, null, null);
 		assertDependency(Dependency.of("?test"), "test", Order.AFTER, Type.OPTIONAL, MatchOperation.ANY, null, null);
 		assertDependency(Dependency.of("- test"), "test", Order.BEFORE, Type.REQUIRED, MatchOperation.ANY, null, null);
@@ -244,7 +244,7 @@ public class DependencyTest {
 		final Dependency[] dependencies = {
 			new Dependency("test"),
 			new Dependency("test", Type.OPTIONAL, Order.BEFORE),
-			new Dependency("test", Type.INCOMPATIPLE, Order.WHATEVER),
+			new Dependency("test", Type.INCOMPATIBLE, Order.WHATEVER),
 			new Dependency("test", Type.REQUIRED, MatchOperation.LOWER, V2),
 			new Dependency("test", Type.REQUIRED, MatchOperation.LOWER_EQUAL, V2),
 			new Dependency("test", Type.REQUIRED, MatchOperation.EQUAL, V2),

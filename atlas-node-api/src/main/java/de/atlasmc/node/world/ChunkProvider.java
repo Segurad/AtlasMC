@@ -5,7 +5,7 @@ import java.util.concurrent.Future;
 
 import de.atlasmc.node.block.Block;
 import de.atlasmc.node.block.data.BlockData;
-import de.atlasmc.tick.Tickable;
+import de.atlasmc.threads.Tickable;
 import de.atlasmc.util.annotation.NotNull;
 
 public interface ChunkProvider extends Tickable {

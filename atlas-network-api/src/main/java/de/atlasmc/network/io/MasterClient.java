@@ -36,13 +36,7 @@ public interface MasterClient extends Closeable {
 	Future<NodeConfig> getNodeConfig(String name);
 	
 	@NotNull
-	Future<Collection<NodeConfig>> getNodeConfigs(Collection<String> names);
-	
-	@NotNull
 	Future<SocketConfig> getSocketConfig(String name);
-	
-	@NotNull
-	Future<Collection<SocketConfig>> getSocketConfigs(Collection<String> names);
 	
 	@NotNull
 	Collection<Repository> getRepositories();

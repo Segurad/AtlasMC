@@ -2,23 +2,18 @@ package de.atlasmc.node.world;
 
 import org.joml.Vector3d;
 
-import de.atlasmc.node.WorldLocation;
 import de.atlasmc.node.Location;
+import de.atlasmc.util.OpenCloneable;
+import de.atlasmc.util.annotation.NotNull;
+import de.atlasmc.util.annotation.UnsafeAPI;
 
 /**
  * Represents a region between two locations
  */
-public class Region implements Cloneable {
-
-	protected Location loc1;
-	protected Location loc2;
-
-	protected double maxx;
-	protected double maxy;
-	protected double maxz;
-	protected double minx;
-	protected double miny;
-	protected double minz;
+public class Region implements OpenCloneable {
+	
+	protected final Vector3d min;
+	protected final Vector3d max;
 
 	/**
 	 * Constructs a region between two locations
@@ -26,65 +21,58 @@ public class Region implements Cloneable {
 	 * @param loc1 The region's location 1
 	 * @param loc2 The region's location 2
 	 */
-	public Region(Location loc1, Location loc2) {
-		this.loc1 = loc1.clone();
-		this.loc2 = loc2.clone();
-		update();
+	public Region(Vector3d loc1, Vector3d loc2) {
+		this();
+		this.max.set(Math.max(loc1.x, loc2.x), Math.max(loc1.y, loc2.y), Math.max(loc1.z, loc2.z));
+		this.min.set(Math.min(loc1.x, loc2.x), Math.min(loc1.y, loc2.y), Math.min(loc1.z, loc2.z));
 	}
 
 	public Region(Location loc) {
-		loc1 = loc.clone();
-		loc2 = loc.clone();
-		maxx = loc.x;
-		minx = loc.x;
-		maxy = loc.y;
-		miny = loc.y;
-		maxz = loc.z;
-		minz = loc.z;
-	}
-
-	/**
-	 * Gets the region's location 1
-	 * 
-	 * @return location 1
-	 */
-	public Location getLoc1() {
-		return loc1.clone();
+		this();
+		this.max.set(loc);
+		this.min.set(loc);
 	}
 	
-	public Location getLoc1(Location loc) {
-		return loc.set(loc);
-	}
-
-	/**
-	 * Sets the region's location 1 to location
-	 * @param loc The location you want to set as location 1
-	 */
-	public void setLoc1(WorldLocation loc) {
-		loc1.set(loc);
-		update();
-	}
-
-	/**
-	 * Gets the region's location 2
-	 * 
-	 * @return location 2
-	 */
-	public Location getLoc2() {
-		return loc2.clone();
+	public Region() {
+		this.max = new Vector3d();
+		this.min = new Vector3d();
 	}
 	
-	public Location getLoc2(Location loc) {
-		return loc.set(loc);
+	public Region(Region region) {
+		this.max = new Vector3d(region.max);
+		this.min = new Vector3d(region.min);
 	}
 
-	/**
-	 * Sets the region's location 2 to location
-	 * @param loc The location you want to set as location 2
-	 */
-	public void setLoc2(WorldLocation loc) {
-		loc2.set(loc);
-		update();
+	@NotNull
+	public Vector3d getMax() {
+		return new Vector3d(max);
+	}
+	
+	@UnsafeAPI
+	@NotNull
+	public Vector3d getMaxUnsafe() {
+		return max;
+	}
+	
+	@NotNull
+	public Vector3d getMax(Vector3d vec) {
+		return vec.set(max);
+	}
+	
+	@UnsafeAPI
+	@NotNull
+	public Vector3d getMinUnsafe() {
+		return min;
+	}
+
+	@NotNull
+	public Vector3d getMin() {
+		return new Vector3d(min);
+	}
+	
+	@NotNull
+	public Vector3d getMin(Vector3d vec) {
+		return vec.set(min);
 	}
 
 	/**
@@ -117,65 +105,55 @@ public class Region implements Cloneable {
 	}
 
 	public double getWidhtX() {
-		return maxx - minx;
+		return max.x - min.x;
 	}
 
 	public double getHeight() {
-		return maxy - miny;
+		return max.y - min.y;
 	}
 
 	public double getWidhtZ() {
-		return maxz - minz;
+		return max.z - min.z;
 	}
 
 	public double getMaxX() {
-		return maxx;
+		return max.x;
 	}
 
 	public double getMaxY() {
-		return maxy;
+		return max.y;
 	}
 
 	public double getMaxZ() {
-		return maxz;
+		return max.z;
 	}
 
 	public double getMinX() {
-		return minx;
+		return min.x;
 	}
 
 	public double getMinY() {
-		return miny;
+		return min.y;
 	}
 
 	public double getMinZ() {
-		return minz;
+		return min.z;
 	}
 
-	private void update() {
-		maxx = Math.max(loc1.x, loc2.x);
-		maxy = Math.max(loc1.y, loc2.y);
-		maxz = Math.max(loc1.z, loc2.z);
-
-		minx = Math.min(loc1.x, loc2.x);
-		miny = Math.min(loc1.y, loc2.y);
-		minz = Math.min(loc1.z, loc2.z);
-	}
-
+	@NotNull
 	public Region expand(Vector3d loc) {
 		final double x = loc.x;
 		final double y = loc.y;
 		final double z = loc.z;
-		loc1.set(Math.max(maxx, x), Math.max(maxy, y), Math.max(maxz, z));
-		loc2.set(Math.min(minx, x), Math.max(miny, y), Math.max(minz, z));
-		update();
+		max.set(Math.max(max.x, x), Math.max(max.y, y), Math.max(max.z, z));
+		min.set(Math.min(min.x, x), Math.max(min.y, y), Math.max(min.z, z));
 		return this;
 	}
 
+	@NotNull
 	public Region expand(Region region) {
-		loc1.set(Math.max(maxx, region.maxx), Math.max(maxy, region.maxy), Math.max(maxz, region.maxz));
-		loc2.set(Math.min(minx, region.minx), Math.max(miny, region.miny), Math.max(minz, region.minz));
-		update();
+		max.set(Math.max(max.x, region.max.x), Math.max(max.y, region.max.y), Math.max(max.z, region.max.z));
+		min.set(Math.min(min.x, region.min.x), Math.max(min.y, region.min.y), Math.max(min.z, region.min.z));
 		return this;
 	}
 
@@ -183,12 +161,18 @@ public class Region implements Cloneable {
 		return getWidhtX() * getHeight() * getWidhtZ();
 	}
 
-	public Location getCenter() {
-		return new Location(getMinX() + getWidhtX() / 2, getMinY() + getHeight() / 2, getMinZ() + getWidhtZ() / 2);
+	@NotNull
+	public Vector3d getCenter() {
+		return getCenter(new Vector3d());
+	}
+	
+	@NotNull
+	public Vector3d getCenter(Vector3d vec) {
+		return vec.set(min.x + getWidhtX() / 2, min.y + getHeight() / 2, min.z + getWidhtZ() / 2);
 	}
 
 	@Override
 	public Region clone() {
-		return new Region(loc1.clone(), loc2.clone());
+		return new Region(this);
 	}
 }

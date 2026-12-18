@@ -6,12 +6,12 @@ import de.atlasmc.cache.CacheHolder;
 
 class CoreCacheHolderRef extends WeakReference<CacheHolder> {
 
-	public final int intervall;
-	public int nextExecution;
+	public final int interval;
+	public volatile int nextExecution;
 	
-	public CoreCacheHolderRef(CacheHolder referent, int intervall) {
+	public CoreCacheHolderRef(CacheHolder referent, int interval) {
 		super(referent);
-		this.intervall = intervall;
+		this.interval = interval;
 	}
 
 }

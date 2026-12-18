@@ -19,17 +19,17 @@ public class PacketListenerTest {
 	
 	@Test
 	void testConfigurationListener() throws Exception {
-		testListenersPresent("de.atlasmc.io.protocol.configuration", CorePacketListenerConfigurationIn.class);
+		testListenersPresent("de.atlasmc.node.io.protocol.configuration", CorePacketListenerConfigurationIn.class);
 	}
 	
 	@Test
 	void testLoginListener() throws Exception {
-		testListenersPresent("de.atlasmc.io.protocol.login", CorePacketListenerLoginIn.class);
+		testListenersPresent("de.atlasmc.node.io.protocol.login", CorePacketListenerLoginIn.class);
 	}
 	
 	@Test
 	void testPlayListener() throws Exception {
-		testListenersPresent("de.atlasmc.io.protocol.play", CorePacketListenerPlayIn.class);
+		testListenersPresent("de.atlasmc.node.io.protocol.play", CorePacketListenerPlayIn.class);
 	}
 	
 	void testListenersPresent(String packet, Class<?> listenerClass) throws Exception {
@@ -58,7 +58,7 @@ public class PacketListenerTest {
 			}
 		});
 		if (!checks.isEmpty())
-			throw new MultipleFailuresError("Failled to check all handlers!", checks);
+			throw new MultipleFailuresError("Failed to check all handlers!", checks);
 	}
 
 }

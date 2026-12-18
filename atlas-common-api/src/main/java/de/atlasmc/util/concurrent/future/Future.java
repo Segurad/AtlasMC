@@ -3,6 +3,7 @@ package de.atlasmc.util.concurrent.future;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.concurrent.ExecutionException;
+import java.util.function.Function;
 
 import de.atlasmc.util.annotation.Nullable;
 
@@ -54,6 +55,13 @@ public interface Future<V> extends java.util.concurrent.Future<V> {
 			results.add(value);
 		}
 		return results;
+	}
+	
+	public static <V, T> Collection<V> getFutureResults(Collection<T> keys, Function<T, Future<V>> get) {
+		var list = new ArrayList<Future<V>>(keys.size());
+		for (var val : keys)
+			list.add(get.apply(val));
+		return getFutureResults(list);
 	}
 
 }

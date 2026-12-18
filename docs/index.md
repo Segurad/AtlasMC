@@ -24,7 +24,7 @@
 
 ## Atlas Development
 
-- [Usefull resources](atlasdev/usefull_resources.md)
+- [Useful resources](atlasdev/useful_resources.md)
 
 ## Misc
 

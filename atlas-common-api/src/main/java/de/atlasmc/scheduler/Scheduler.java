@@ -1,12 +1,16 @@
 package de.atlasmc.scheduler;
 
-import de.atlasmc.plugin.Plugin;
+import de.atlasmc.event.SyncThreadHolder;
+import de.atlasmc.log.Log;
+import de.atlasmc.log.LogHolder;
+import de.atlasmc.plugin.PluginDataHolder;
 import de.atlasmc.plugin.PluginHandle;
+import de.atlasmc.util.annotation.InternalAPI;
 import de.atlasmc.util.annotation.NotNull;
 import de.atlasmc.util.annotation.ThreadSafe;
 
 @ThreadSafe
-public interface Scheduler {
+public interface Scheduler extends LogHolder, PluginDataHolder {
 	
 	/**
 	 * Runs a Task at the next tick
@@ -33,7 +37,7 @@ public interface Scheduler {
 	 * @param task that should be run
 	 * @param delay in ticks
 	 * @param period in ticks
-	 * @param repeats number of repeats
+	 * @param repeats number of times the task is executed, must be at least 1
 	 * @return task
 	 */
 	@NotNull
@@ -75,7 +79,7 @@ public interface Scheduler {
 	 * @param task that should be run
 	 * @param delay
 	 * @param period
-	 * @param repeats
+	 * @param repeats number of times the task is executed, must be at least 1
 	 * @return task
 	 */
 	@NotNull
@@ -94,9 +98,10 @@ public interface Scheduler {
 
 	/**
 	 * Runs the queued tasks for the next tick sync<br>
-	 * Should only be called by e.g. a servers thread
+	 * Should only be called by the owner of this Scheduler that is the {@link SyncThreadHolder}
 	 */
-	void runNextTasks();
+	@InternalAPI
+	void runSyncTasks();
 	
 	/**
 	 * Shuts this {@link Scheduler} and all children down
@@ -111,10 +116,11 @@ public interface Scheduler {
 	
 	/**
 	 * Creates a new Scheduler with this Scheduler as parent
+	 * @param log
 	 * @return new Scheduler
 	 */
 	@NotNull
-	Scheduler createScheduler();
+	Scheduler createScheduler(Log log);
 	
 	/**
 	 * Adds a Scheduler as child.
@@ -126,13 +132,5 @@ public interface Scheduler {
 	boolean addChild(Scheduler scheduler);
 	
 	boolean removeChild(Scheduler scheduler);
-	
-	void removeAllTasks(Plugin plugin);
-	
-	/**
-	 * Removes all task of the given Plugin
-	 * @param plugin
-	 */
-	void removeTasks(PluginHandle plugin);
 
 }

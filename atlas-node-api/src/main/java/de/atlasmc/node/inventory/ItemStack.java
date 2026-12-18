@@ -4,6 +4,7 @@ import static de.atlasmc.io.PacketUtil.*;
 
 import java.io.IOException;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Map.Entry;
 import java.util.Set;
 
@@ -47,9 +48,9 @@ public class ItemStack implements NBTSerializable, StreamSerializable, ItemCompo
 			}
 			writeVarInt(value.getAmount(), output);
 			writeVarInt(value.getType().getID(), output);
-			final int ptrCompCount = output.readerIndex();
+			final int ptrCompCount = output.writerIndex();
 			writeVarInt(0, output);
-			final int ptrIgnoredCount = output.readerIndex();
+			final int ptrIgnoredCount = output.writerIndex();
 			writeVarInt(0, output);
 			if (value.hasComponents()) {
 				int count = 0;
@@ -94,7 +95,7 @@ public class ItemStack implements NBTSerializable, StreamSerializable, ItemCompo
 			final int amount = readVarInt(input);
 			if (amount == 0)
 				return null;
-			ItemType itemType = ItemType.getByID(readVarInt(input));
+			ItemType itemType = ItemType.getRegistry().getByIDSafe(readVarInt(input));
 			ItemStack item = new ItemStack(itemType, amount);
 			final int compCount = readVarInt(input);
 			final int ignoredCount = readVarInt(input);
@@ -122,14 +123,12 @@ public class ItemStack implements NBTSerializable, StreamSerializable, ItemCompo
 		this(ItemType.AIR.get(), 1);
 	}
 	
-	public ItemStack(ItemType material) {
-		this(material, 1);
+	public ItemStack(ItemType type) {
+		this(type, 1);
 	}
 
-	public ItemStack(ItemType material, int amount) {
-		if (material == null) 
-			throw new IllegalArgumentException("Material can not be null!");
-		type = material;
+	public ItemStack(ItemType type, int amount) {
+		type = Objects.requireNonNull(type, "type");
 		setAmount(amount);
 	}
 	

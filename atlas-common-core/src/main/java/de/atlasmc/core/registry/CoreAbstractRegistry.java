@@ -4,6 +4,7 @@ import java.util.AbstractCollection;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -13,6 +14,7 @@ import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 
 import de.atlasmc.NamespacedKey;
+import de.atlasmc.plugin.Plugin;
 import de.atlasmc.plugin.PluginHandle;
 import de.atlasmc.registry.Registry;
 import de.atlasmc.registry.RegistryEntry;
@@ -73,18 +75,21 @@ public abstract class CoreAbstractRegistry<T> implements Registry<T> {
 		RegistryEntry<T> entry = createEntry(plugin, key, value);
 		RegistryEntry<T> old;
 		modifyLock.lock();
-		old = entries.put(key, entry);
-		if (old != null) {
-			Collection<RegistryEntry<T>> entries = pluginEntries(old.plugin());
-			entries.remove(old);
-			if (entries.isEmpty())
-				pluginEntries.remove(old.plugin(), entries);
-			onRemove(old);
+		try {
+			old = entries.put(key, entry);
+			if (old != null) {
+				Collection<RegistryEntry<T>> entries = pluginEntries(old.plugin());
+				entries.remove(old);
+				if (entries.isEmpty())
+					pluginEntries.remove(old.plugin(), entries);
+				onRemove(old);
+			}
+			Collection<RegistryEntry<T>> entries = pluginEntries(plugin);
+			entries.add(entry);
+			onAdd(entry);
+		} finally {
+			modifyLock.unlock();
 		}
-		Collection<RegistryEntry<T>> entries = pluginEntries(plugin);
-		entries.add(entry);
-		onAdd(entry);
-		modifyLock.unlock();
 		return old;
 	}
 	
@@ -97,12 +102,15 @@ public abstract class CoreAbstractRegistry<T> implements Registry<T> {
 		if (entries != null)
 			return entries;
 		modifyLock.lock();
-		entries = pluginEntries.get(plugin);
-		if (entries != null)
-			return entries;
-		entries = new CopyOnWriteArrayList<>();
-		pluginEntries.put(plugin, entries);
-		modifyLock.unlock();
+		try {
+			entries = pluginEntries.get(plugin);
+			if (entries != null)
+				return entries;
+			entries = new CopyOnWriteArrayList<>();
+			pluginEntries.put(plugin, entries);
+		} finally {
+			modifyLock.unlock();
+		}
 		return entries;
 	}
 	
@@ -121,10 +129,13 @@ public abstract class CoreAbstractRegistry<T> implements Registry<T> {
 	@Override
 	public T setDefault(T defaultEntry) {
 		modifyLock.lock();
-		T old = this.defaultEntry;
-		this.defaultEntry = defaultEntry;
-		modifyLock.unlock();
-		return old;
+		try {
+			T old = this.defaultEntry;
+			this.defaultEntry = defaultEntry;
+			return old;
+		} finally {
+			modifyLock.unlock();
+		}
 	}
 
 	@Override
@@ -154,20 +165,22 @@ public abstract class CoreAbstractRegistry<T> implements Registry<T> {
 	public RegistryEntry<T> remove(CharSequence key) {
 		Objects.requireNonNull(key, "key");
 		modifyLock.lock();
-		RegistryEntry<T> entry = entries.remove(key);
-		if (entry == null) {
+		try {
+			RegistryEntry<T> entry = entries.remove(key);
+			if (entry == null) {
+				return null;
+			}
+			Collection<RegistryEntry<T>> pluginEntries = this.pluginEntries.get(entry.plugin());
+			if (pluginEntries != null) {
+				pluginEntries.remove(entry);
+				if (pluginEntries.isEmpty())
+					this.pluginEntries.remove(entry.plugin(), pluginEntries);
+			}
+			onRemove(entry);
+			return entry;
+		} finally {
 			modifyLock.unlock();
-			return null;
 		}
-		Collection<RegistryEntry<T>> pluginEntries = this.pluginEntries.get(entry.plugin());
-		if (pluginEntries != null) {
-			pluginEntries.remove(entry);
-			if (pluginEntries.isEmpty())
-				this.pluginEntries.remove(entry.plugin(), pluginEntries);
-		}
-		onRemove(entry);
-		modifyLock.unlock();
-		return entry;
 	}
 	
 	/**
@@ -187,24 +200,44 @@ public abstract class CoreAbstractRegistry<T> implements Registry<T> {
 	}
 	
 	@Override
-	public boolean removePluginEntries(PluginHandle plugin) {
+	public boolean unregisterPlugin(Plugin plugin) {
 		Objects.requireNonNull(plugin, "plugin");
 		modifyLock.lock();
-		Collection<RegistryEntry<T>> entries = this.pluginEntries.remove(plugin);
-		if (entries == null) {
+		try {
+			boolean changes = false;
+			for (var handle : pluginEntries.keySet()) {
+				if (handle.getPlugin() != plugin)
+					continue;
+				if (unregisterPluginHandle(handle))
+					changes = true;
+			}
+			return changes;
+		} finally {
 			modifyLock.unlock();
-			return false;
 		}
-		boolean changes = false;
-		for (RegistryEntry<T> entry : entries) {
-			if (!this.entries.remove(entry.key(), entries))
-				continue;
-			changes = true;
-			onRemove(entry);
+	}
+	
+	@Override
+	public boolean unregisterPluginHandle(PluginHandle plugin) {
+		Objects.requireNonNull(plugin, "plugin");
+		modifyLock.lock();
+		try {
+			Collection<RegistryEntry<T>> entries = this.pluginEntries.remove(plugin);
+			if (entries == null) {
+				return false;
+			}
+			boolean changes = false;
+			for (RegistryEntry<T> entry : entries) {
+				if (!this.entries.remove(entry.key(), entry))
+					continue;
+				changes = true;
+				onRemove(entry);
+			}
+			entries.clear();
+			return changes;
+		} finally {
+			modifyLock.unlock();
 		}
-		entries.clear();
-		modifyLock.unlock();
-		return changes;
 	}
 	
 	@Override
@@ -214,7 +247,10 @@ public abstract class CoreAbstractRegistry<T> implements Registry<T> {
 	
 	@Override
 	public Collection<RegistryEntry<T>> getPluginEntries(PluginHandle plugin) {
-		return Collections.unmodifiableCollection(this.pluginEntries.get(plugin));
+		var entries = this.pluginEntries.get(plugin);
+		if (entries == null)
+			return List.of();
+		return Collections.unmodifiableCollection(entries);
 	}
 	
 	private final class Values extends AbstractCollection<T> {

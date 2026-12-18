@@ -2,10 +2,12 @@ package de.atlasmc.core.datarepository;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Objects;
 import java.util.UUID;
 
 import de.atlasmc.datarepository.Repository;
 import de.atlasmc.datarepository.RepositoryEntryUpdate;
+import de.atlasmc.util.annotation.NotNull;
 import de.atlasmc.util.concurrent.future.Future;
 
 public abstract class CoreAbstractRepository implements Repository {
@@ -14,14 +16,15 @@ public abstract class CoreAbstractRepository implements Repository {
 	private final UUID uuid;
 	protected final boolean readonly;
 	
-	public CoreAbstractRepository(String name, UUID uuid, boolean readonly) {
-		if (name == null)
-			throw new IllegalArgumentException("Name can not be null!");
-		if (uuid == null)
-			throw new IllegalArgumentException("UUID can not be null!");
-		this.name = name;
-		this.uuid = uuid;
+	public CoreAbstractRepository(@NotNull String name,  @NotNull UUID uuid, boolean readonly) {
+		this.name = Objects.requireNonNull(name, "name");
+		this.uuid = Objects.requireNonNull(uuid, "uuid");
 		this.readonly = readonly;
+	}
+	
+	@Override
+	public String toString() {
+		return name + "(" + uuid + ")";
 	}
 	
 	@Override

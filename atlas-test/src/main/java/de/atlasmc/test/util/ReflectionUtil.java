@@ -26,7 +26,8 @@ public class ReflectionUtil {
 		while (it.hasNext()) {
 			final String classname = it.next();
 			if (!classname.endsWith(".class")) continue;
-			Class<?> clazz = Class.forName(packet + "." + classname.substring(0, classname.lastIndexOf('.')));
+			// don't initialize, static initializers may need facades (Registries) that tests don't set up
+			Class<?> clazz = Class.forName(packet + "." + classname.substring(0, classname.lastIndexOf('.')), false, ReflectionUtil.class.getClassLoader());
 			consumer.accept(clazz);
 		}
 	}

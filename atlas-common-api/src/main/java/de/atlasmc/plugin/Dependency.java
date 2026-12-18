@@ -57,16 +57,16 @@ public final class Dependency {
 	
 	private Dependency(String name, Type type, Order order, MatchOperation operation, Version from, Version to) {
 		if (operation != MatchOperation.ANY) {
-			this.version = Objects.requireNonNull(from);
-			this.toVersion = operation == MatchOperation.RANGE ? Objects.requireNonNull(to) : null;
+			this.version = Objects.requireNonNull(from, "from");
+			this.toVersion = operation == MatchOperation.RANGE ? Objects.requireNonNull(to, "to") : null;
 		} else {
 			this.version = null;
 			this.toVersion = null;
 		}
-		this.name = Objects.requireNonNull(name);
-		this.type = Objects.requireNonNull(type);
-		this.operation = Objects.requireNonNull(operation);
-		this.order = Objects.requireNonNull(order);
+		this.name = Objects.requireNonNull(name, "name");
+		this.type = Objects.requireNonNull(type, "type");
+		this.operation = Objects.requireNonNull(operation, "operation");
+		this.order = Objects.requireNonNull(order, "order");
 	}
 	
 	@Override
@@ -184,7 +184,7 @@ public final class Dependency {
 		/**
 		 * The matching resource should not be present
 		 */
-		INCOMPATIPLE("!"),
+		INCOMPATIBLE("!"),
 		/**
 		 * The matching resource must be present
 		 */
@@ -209,7 +209,7 @@ public final class Dependency {
 				return getDefault();
 			switch (identifier) {
 			case "?": return OPTIONAL;
-			case "!": return INCOMPATIPLE;
+			case "!": return INCOMPATIBLE;
 			case "*": return REQUIRED;
 			default:
 				return getDefault();

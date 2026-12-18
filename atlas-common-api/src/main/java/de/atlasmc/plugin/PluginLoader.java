@@ -3,6 +3,7 @@ package de.atlasmc.plugin;
 import java.io.File;
 import java.io.IOException;
 
+import de.atlasmc.util.annotation.NotNull;
 import de.atlasmc.util.annotation.Nullable;
 
 public interface PluginLoader {
@@ -12,7 +13,7 @@ public interface PluginLoader {
 	 * @param file
 	 * @return true if loadable
 	 */
-	boolean canLoad(File file);
+	boolean canLoad(@NotNull File file);
 	
 	/**
 	 * Loads a Plugin and returns a representative instance e.g. the Main class.<br>
@@ -22,7 +23,7 @@ public interface PluginLoader {
 	 * @throws IOException 
 	 */
 	@Nullable
-	Plugin load(File file) throws IOException;
+	Plugin load(@NotNull File file) throws IOException;
 	
 	/**
 	 * Prepares a Plugin to be loaded later with this loader
@@ -31,12 +32,6 @@ public interface PluginLoader {
 	 * @throws IOException
 	 */
 	@Nullable
-	PrototypePlugin preparePlugin(File file) throws IOException;
-
-	/**
-	 * Notifies the loader that the plugin is unloaded
-	 * @param plugin
-	 */
-	void unload(Plugin plugin);
+	PrototypePlugin preparePlugin(@NotNull File file) throws IOException;
 
 }

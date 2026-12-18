@@ -1,13 +1,16 @@
 package de.atlasmc.core.datarepository;
 
+import java.util.Arrays;
+
 import de.atlasmc.datarepository.EntryFile;
 
 public class CoreEntryFile implements EntryFile {
 
-	private byte[] checksum;
-	private long lastTouch;
-	private String file;
-	private long size;
+	// mutable fields are changed by updates which are synchronized on the owning entry
+	private volatile byte[] checksum;
+	private volatile long lastTouch;
+	private final String file;
+	private volatile long size;
 	
 	public CoreEntryFile(String file, long lastTouch, byte[] checksum, long size) {
 		this.file = file;
@@ -50,7 +53,7 @@ public class CoreEntryFile implements EntryFile {
 
 	@Override
 	public boolean matchChecksum(byte[] checksum) {
-		return this.checksum.equals(checksum);
+		return Arrays.equals(this.checksum, checksum);
 	}
 
 }

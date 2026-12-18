@@ -70,17 +70,15 @@ public class CorePlayerConnection implements PlayerConnection, CookieClient {
 	private HashMap<Integer, ItemStack> dragItems;
 	private NamespacedKey advancementTabID;
 	
-	// Client Settings
-	private final PlayerSettings settings;
-	
 	// Client controlled values
+	private final PlayerSettings settings;
+	private final Location clientLocation;
 	private boolean clientOnGround;
 	private boolean clientPushWall;
-	private Location clientLocation;
 	private boolean locationChanged;
 	private float chunksPerTick;
 	private int selectedTrade = -1;
-	
+
 	// Events
 	private PlayerAnimationEvent eventAnimation;
 	private PlayerMoveEvent eventMove;
@@ -103,6 +101,7 @@ public class CorePlayerConnection implements PlayerConnection, CookieClient {
 	public CorePlayerConnection(AtlasPlayer player, ConnectionHandler connection, ProtocolAdapter protocol, CookieManager cookies) {
 		this.connection = Objects.requireNonNull(connection, "connection");
 		this.protocol = Objects.requireNonNull(protocol, "protocol");
+		this.clientLocation = new Location();
 		this.aplayer = new CoreNodePlayer(this, player);
 		this.settings = new PlayerSettings();
 		this.pluginChannelManager = new CorePlayerPluginChannelManager(this);
@@ -184,6 +183,7 @@ public class CorePlayerConnection implements PlayerConnection, CookieClient {
 		eventSneak = new PlayerToggleSneakEvent(player, false);
 		eventSprint = new PlayerToggleSprintEvent(player, false);
 		eventTickEnd = new AsyncPlayerTickEndEvent(player);
+		eventDigging = new PlayerDiggingEvent(player, null, null, null);
 	}
 
 	@Override
@@ -446,6 +446,11 @@ public class CorePlayerConnection implements PlayerConnection, CookieClient {
 	@Override
 	public AsyncPlayerTickEndEvent getEventTickEnd() {
 		return eventTickEnd;
+	}
+	
+	@Override
+	public PlayerDiggingEvent getEventDigging() {
+		return eventDigging;
 	}
 
 	@Override

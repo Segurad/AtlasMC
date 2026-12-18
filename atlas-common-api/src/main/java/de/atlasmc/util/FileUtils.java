@@ -146,6 +146,13 @@ public class FileUtils {
 			return null;
 		return path.startsWith(parent) ? path : null;
 	}
+	
+	public static Path ensureSecurePath(@NotNull Path parent, @NotNull String child) {
+		Path path = parent.resolve(child).normalize();
+		if (parent.equals(path) || !path.startsWith(parent))
+			throw new IllegalArgumentException("Path did not resolve to path within parent: \"" + parent + "\" \"" + path + "\"");
+		return path;
+	}
 
 	/**
 	 * Checks if the given file exists and if it is a directory.

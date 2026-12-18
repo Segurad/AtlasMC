@@ -10,7 +10,7 @@ import de.atlasmc.nbt.TagType;
 import de.atlasmc.nbt.io.NBTReader;
 import de.atlasmc.nbt.io.NBTWriter;
 
-public final class ListTag extends AbstractCollectionTag<ListTag, List<NBT>> implements Iterable<NBT> {
+public final class ListTag extends AbstractCollectionTag<ListTag, List<NBT>> {
 
 	private TagType datatype;
 	private int exspected;

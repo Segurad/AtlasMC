@@ -7,25 +7,31 @@ import java.util.Objects;
 import java.util.function.Function;
 
 import de.atlasmc.NamespacedKey;
+import de.atlasmc.util.annotation.NotNull;
 import de.atlasmc.util.configuration.Configuration;
 import de.atlasmc.util.configuration.ConfigurationException;
 
 public abstract class AbstractPrototypePlugin implements PrototypePlugin {
 
+	@NotNull
 	private final String name;
+	@NotNull
 	private final File file;
+	@NotNull
 	private final Version version;
+	@NotNull
 	private final Configuration pluginInfo;
+	@NotNull
 	private final List<Dependency> dependencies;
+	@NotNull
 	private final List<NamespacedKey> requiredFeatures;
+	@NotNull
 	private final List<NamespacedKey> softRequiredFeatures;
 	
 	public AbstractPrototypePlugin(File file, Configuration pluginInfo) {
 		this.file = Objects.requireNonNull(file, "file");
 		this.pluginInfo = Objects.requireNonNull(pluginInfo, "info");
-		this.name = pluginInfo.getString("name");
-		if (name == null)
-			throw new ConfigurationException("Name is not defined!");
+		this.name = Objects.requireNonNull(pluginInfo.getString("name"), "name");
 		String rawVersion = pluginInfo.getString("version");
 		if (rawVersion == null)
 			throw new ConfigurationException("Version is not defined!");
@@ -35,7 +41,8 @@ public abstract class AbstractPrototypePlugin implements PrototypePlugin {
 		this.softRequiredFeatures = loadList("soft-required-features", NamespacedKey::of);
 	}
 	
-	private <T> List<T> loadList(String key, Function<String, T> constructor) {
+	@NotNull
+	private <T> List<T> loadList(@NotNull String key, Function<String, T> constructor) {
 		List<String> rawList = pluginInfo.getStringList(key, List.of());
 		List<T> list = new ArrayList<>(rawList.size());
 		for (String raw : rawList) {

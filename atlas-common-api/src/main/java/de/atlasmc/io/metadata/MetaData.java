@@ -13,6 +13,7 @@ public class MetaData<T> {
 
 	private T data;
 	boolean changed;
+	@NotNull
 	private final MetaDataField<T> field;
 	
 	public MetaData(MetaDataField<T> field) {

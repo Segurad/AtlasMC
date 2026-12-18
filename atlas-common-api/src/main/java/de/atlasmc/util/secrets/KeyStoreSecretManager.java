@@ -47,7 +47,7 @@ public class KeyStoreSecretManager implements SecretManager {
 	}
 	
 	@Override
-	public void setKey(String alias, Key key) throws SecretManagerException {
+	public synchronized void setKey(String alias, Key key) throws SecretManagerException {
 		try {
 			store.setKeyEntry(alias, key, null, null);
 		} catch (KeyStoreException e) {

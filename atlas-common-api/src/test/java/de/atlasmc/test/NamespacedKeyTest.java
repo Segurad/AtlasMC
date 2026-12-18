@@ -16,27 +16,27 @@ public class NamespacedKeyTest {
 	public void testOfString() {
 		NamespacedKey key = NamespacedKey.of(TEST_NAMESPACED_KEY);
 		Assertions.assertNotNull(key, "NamespacedKey was null!");
-		Assertions.assertEquals(TEST_NAMESPACED_KEY, key.toString(), "Full namespaced key missmatch!");
-		Assertions.assertEquals(TEST_KEY, key.key(), "Key missmatch!");
-		Assertions.assertEquals(TEST_NAMESPACE, key.namespace(), "Namespace missmatch!");
+		Assertions.assertEquals(TEST_NAMESPACED_KEY, key.toString(), "Full namespaced key mismatch!");
+		Assertions.assertEquals(TEST_KEY, key.key(), "Key mismatch!");
+		Assertions.assertEquals(TEST_NAMESPACE, key.namespace(), "Namespace mismatch!");
 	}
 	
 	@Test
 	public void testOfStringString() {
 		NamespacedKey key = NamespacedKey.of(TEST_NAMESPACE, TEST_KEY);
 		Assertions.assertNotNull(key, "NamespacedKey was null!");
-		Assertions.assertEquals(TEST_NAMESPACED_KEY, key.toString(), "Full namespaced key missmatch!");
-		Assertions.assertEquals(TEST_KEY, key.key(), "Key missmatch!");
-		Assertions.assertEquals(TEST_NAMESPACE, key.namespace(), "Namespace missmatch!");
+		Assertions.assertEquals(TEST_NAMESPACED_KEY, key.toString(), "Full namespaced key mismatch!");
+		Assertions.assertEquals(TEST_KEY, key.key(), "Key mismatch!");
+		Assertions.assertEquals(TEST_NAMESPACE, key.namespace(), "Namespace mismatch!");
 	}
 	
 	@Test
 	public void testOfLiteral() {
 		NamespacedKey key = NamespacedKey.literal(TEST_NAMESPACED_KEY);
 		Assertions.assertNotNull(key, "NamespacedKey was null!");
-		Assertions.assertEquals(TEST_NAMESPACED_KEY, key.toString(), "Full namespaced key missmatch!");
-		Assertions.assertEquals(TEST_KEY, key.key(), "Key missmatch!");
-		Assertions.assertEquals(TEST_NAMESPACE, key.namespace(), "Namespace missmatch!");
+		Assertions.assertEquals(TEST_NAMESPACED_KEY, key.toString(), "Full namespaced key mismatch!");
+		Assertions.assertEquals(TEST_KEY, key.key(), "Key mismatch!");
+		Assertions.assertEquals(TEST_NAMESPACE, key.namespace(), "Namespace mismatch!");
 	}
 
 }

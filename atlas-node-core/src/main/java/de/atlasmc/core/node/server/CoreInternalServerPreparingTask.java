@@ -210,7 +210,7 @@ public class CoreInternalServerPreparingTask extends AtlasTask {
 		}
 		CumulativeFuture<Collection<RepositoryEntry>> cumFuture = new CumulativeFuture<>(futures);
 		cumFuture.setListener((_) -> {
-			Atlas.getScheduler().runAsyncTaskLater(Atlas.getSystem(), this, 1L);
+			Atlas.getScheduler().runAsyncTask(Atlas.getSystem(), this);
 		});
 	}
 

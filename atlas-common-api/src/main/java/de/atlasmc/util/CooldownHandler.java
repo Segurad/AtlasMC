@@ -5,7 +5,7 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 
-import de.atlasmc.tick.Tickable;
+import de.atlasmc.threads.Tickable;
 
 public class CooldownHandler<K> implements Tickable {
 

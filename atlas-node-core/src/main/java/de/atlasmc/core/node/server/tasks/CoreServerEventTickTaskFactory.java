@@ -6,8 +6,8 @@ import de.atlasmc.event.Event;
 import de.atlasmc.event.HandlerList;
 import de.atlasmc.node.server.InternalServer;
 import de.atlasmc.registry.RegistryValue;
-import de.atlasmc.tick.AtlasThreadTask;
-import de.atlasmc.tick.AtlasThreadTaskFactory;
+import de.atlasmc.threads.AtlasThreadTask;
+import de.atlasmc.threads.AtlasThreadTaskFactory;
 import de.atlasmc.util.configuration.ConfigurationSection;
 
 @RegistryValue(registry = "atlas:factory/atlas_thread_task", key = "atlas-core:server/tick/events")

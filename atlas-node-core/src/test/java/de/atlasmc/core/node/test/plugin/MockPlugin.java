@@ -12,6 +12,7 @@ import de.atlasmc.plugin.Plugin;
 import de.atlasmc.plugin.PluginConfiguration;
 import de.atlasmc.plugin.PluginHandle;
 import de.atlasmc.plugin.PluginLoader;
+import de.atlasmc.plugin.PluginState;
 import de.atlasmc.plugin.PrototypePlugin;
 import de.atlasmc.plugin.Version;
 
@@ -109,13 +110,13 @@ public class MockPlugin implements Plugin {
 	}
 
 	@Override
-	public boolean isLoaded() {
-		return true;
+	public void destroy() {
+		// not required
 	}
 
 	@Override
-	public boolean isEnabled() {
-		return true;
+	public PluginState getState() {
+		return PluginState.ENABLED;
 	}
 
 	@Override

@@ -12,6 +12,7 @@ import de.atlasmc.util.annotation.NotNull;
  */
 public interface AtlasNode {
 	
+	@NotNull
 	List<UUID> getSocketIDs();
 	
 	@NotNull

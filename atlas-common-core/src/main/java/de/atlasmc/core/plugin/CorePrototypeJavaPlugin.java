@@ -10,9 +10,9 @@ import de.atlasmc.util.configuration.Configuration;
 
 final class CorePrototypeJavaPlugin extends AbstractPrototypePlugin {
 
-	private volatile Plugin plugin;
+	private volatile CoreJavaClassLoader classLoader;
 	private final CoreJavaPluginLoader loader;
-	
+
 	public CorePrototypeJavaPlugin(CoreJavaPluginLoader loader, File file, Configuration pluginInfo) {
 		super(file, pluginInfo);
 		this.loader = Objects.requireNonNull(loader, "loader");
@@ -20,24 +20,33 @@ final class CorePrototypeJavaPlugin extends AbstractPrototypePlugin {
 
 	@Override
 	public synchronized Plugin create() throws IOException {
-		plugin = this.plugin;
-		if (plugin != null)
-			return plugin;
-		plugin = loader.internalLoad(this);
-		this.plugin = plugin;
-		return plugin;
+		CoreJavaClassLoader classLoader = this.classLoader;
+		if (classLoader == null)
+			this.classLoader = classLoader = loader.internalLoad(this);
+		return classLoader.getPlugin();
+	}
+
+	@Override
+	public synchronized void destroy() {
+		CoreJavaClassLoader classLoader = this.classLoader;
+		if (classLoader == null)
+			return;
+		classLoader.getPlugin().destroy();
+		this.classLoader = null;
+		loader.internalDestroy(classLoader, toString());
 	}
 
 	@Override
 	public boolean isCreated() {
-		return plugin != null;
+		return classLoader != null;
 	}
 
 	@Override
 	public Plugin getPlugin() {
-		return this.plugin;
+		CoreJavaClassLoader classLoader = this.classLoader;
+		return classLoader != null ? classLoader.getPlugin() : null;
 	}
-	
+
 	@Override
 	public CoreJavaPluginLoader getLoader() {
 		return loader;

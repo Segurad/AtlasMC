@@ -3,7 +3,7 @@ package de.atlasmc.node.io.protocol.play;
 import de.atlasmc.io.DefaultPacketID;
 
 @DefaultPacketID(packetID = PacketPlay.OUT_TELEPORT_VEHICLE, definition = "teleport_entity")
-public class PacketOutTeleportVehicle extends PacketOutTeleportEntity implements PacketPlayOut {
+public class PacketOutTeleportVehicle extends PacketOutTeleportEntity {
 	
 	/**
 	 * <ul>

@@ -7,7 +7,7 @@ import de.atlasmc.log.Log;
 import de.atlasmc.plugin.Plugin;
 import de.atlasmc.plugin.PluginManager;
 import de.atlasmc.scheduler.Scheduler;
-import de.atlasmc.tick.AtlasThread;
+import de.atlasmc.threads.AtlasThread;
 import de.atlasmc.util.annotation.InternalAPI;
 import de.atlasmc.util.annotation.NotNull;
 import de.atlasmc.util.secrets.SecretManager;

@@ -3,6 +3,7 @@ package de.atlasmc.plugin;
 import de.atlasmc.registry.Registries;
 import de.atlasmc.registry.RegistryHolder;
 import de.atlasmc.registry.RegistryKey;
+import de.atlasmc.util.annotation.NotNull;
 import de.atlasmc.registry.RegistryHolder.Target;
 
 /**
@@ -19,7 +20,7 @@ public interface PluginLifecycleHandler {
 	 * @implSpec should be called before the Plugin handles enabling
 	 * @param plugin
 	 */
-	default void onEnable(Plugin plugin) {
+	default void onEnable(@NotNull Plugin plugin) {
 		// override as needed
 	}
 	
@@ -27,7 +28,7 @@ public interface PluginLifecycleHandler {
 	 * Called when a Plugin is loaded
 	 * @param plugin
 	 */
-	default void onLoad(Plugin plugin) {
+	default void onLoad(@NotNull Plugin plugin) {
 		// override as needed
 	}
 	
@@ -35,7 +36,7 @@ public interface PluginLifecycleHandler {
 	 * Called after a Plugin was disabled
 	 * @param plugin
 	 */
-	default void onDisable(Plugin plugin) {
+	default void onDisable(@NotNull Plugin plugin) {
 		// override as needed
 	}
 	
@@ -43,7 +44,15 @@ public interface PluginLifecycleHandler {
 	 * Called after a Plugin was unloaded
 	 * @param plugin
 	 */
-	default void onUnload(Plugin plugin) {
+	default void onUnload(@NotNull Plugin plugin) {
+		// override as needed
+	}
+	
+	/**
+	 * Called after a {@link PluginHandle} was unloaded of a {@link Plugin}
+	 * @param plugin
+	 */
+	default void onUnloadHandle(@NotNull PluginHandle plugin) {
 		// override as needed
 	}
 

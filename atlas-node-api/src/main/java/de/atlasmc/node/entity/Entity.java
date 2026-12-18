@@ -18,7 +18,7 @@ import de.atlasmc.node.sound.SoundEmitter;
 import de.atlasmc.node.world.Chunk;
 import de.atlasmc.node.world.World;
 import de.atlasmc.node.world.entitytracker.EntityPerception;
-import de.atlasmc.tick.Tickable;
+import de.atlasmc.threads.Tickable;
 import de.atlasmc.util.ViewerSet;
 import de.atlasmc.util.annotation.NotNull;
 import de.atlasmc.util.annotation.ThreadSafe;

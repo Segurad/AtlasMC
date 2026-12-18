@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 
-public class ImmutableMultimap<K, V> extends AbstractMultimap<K, V> implements Multimap<K, V> {
+final class ImmutableMultimap<K, V> extends AbstractMultimap<K, V> {
 	
 	private static final Multimap<?, ?> EMPTY = new ImmutableMultimap<>(Map.of());
 
@@ -15,19 +15,21 @@ public class ImmutableMultimap<K, V> extends AbstractMultimap<K, V> implements M
 	}
 	
 	@SuppressWarnings("unchecked")
-	public ImmutableMultimap(Map<K, Collection<V>> map) {
+	private ImmutableMultimap(Map<K, Collection<V>> map) {
 		super((Map<K, Collection<V>>) buildImmutable(map), DEFAULT_COLLECTION_CAPACITY);
 	}
 	
-	@SuppressWarnings("unchecked")
-	private static <K, V> Map<V, Collection<V>> buildImmutable(Map<K, Collection<V>> map) {
+	public static <K, V> Map<V, Collection<V>> buildImmutable(Map<K, Collection<V>> map) {
 		if (map.isEmpty())
 			return Map.of();
+		@SuppressWarnings("unchecked")
 		Entry<K, Collection<V>>[] entries = new Entry[map.size()];
 		int i = 0;
 		for (var entry : map.entrySet())
 			entries[i++] = new SimpleImmutableEntry<>(entry.getKey(), List.copyOf(entry.getValue())); 
-		return (Map<V, Collection<V>>) Map.ofEntries(entries);
+		@SuppressWarnings("unchecked")
+		var result = (Map<V, Collection<V>>) Map.ofEntries(entries);
+		return result;
 	}
 	
 	@Override

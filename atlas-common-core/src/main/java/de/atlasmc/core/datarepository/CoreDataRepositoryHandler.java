@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -29,9 +30,7 @@ public class CoreDataRepositoryHandler implements DataRepositoryHandler {
 	private final Map<UUID, Repository> repoByUUID;
 	
 	public CoreDataRepositoryHandler(CacheRepository cache) {
-		if (cache == null)
-			throw new IllegalArgumentException("Cache repository can not be null!");
-		this.cache = cache;
+		this.cache = Objects.requireNonNull(cache, "cache");
 		localRepos = new ConcurrentHashMap<>();
 		remotes = new ConcurrentHashMap<>();
 		repoByNamespace = new ConcurrentHashMap<>();
@@ -55,17 +54,22 @@ public class CoreDataRepositoryHandler implements DataRepositoryHandler {
 	
 	@Override
 	public Future<RepositoryEntry> getEntry(NamespacedKey key, boolean load) {
-		if (key.hasChildKey()) {
-			NamespacedKey repoKey = key.getChildKey();
-			Repository repo = getRepo(key.namespace());
-			return repo != null ? repo.getEntry(repoKey) : null;
+		Objects.requireNonNull(key, "key");
+		try {
+			if (key.hasChildKey()) {
+				NamespacedKey repoKey = key.getChildKey();
+				Repository repo = getRepo(key.namespace());
+				return repo != null ? repo.getEntry(repoKey) : CompleteFuture.getNullFuture();
+			}
+			RepositoryEntry entry = getLocal(key);
+			if (entry != null)
+				return new CompleteFuture<>(entry);
+			if (!load)
+				return CompleteFuture.getNullFuture();
+			return getRemote(key);
+		} catch (RuntimeException e) {
+			return new CompleteFuture<>(e);
 		}
-		RepositoryEntry entry = getLocal(key);
-		if (entry != null)
-			return new CompleteFuture<>(entry);
-		if (!load)
-			return CompleteFuture.getNullFuture();
-		return getRemote(key);
 	}
 	
 	private Future<RepositoryEntry> getRemote(NamespacedKey key) {
@@ -77,7 +81,7 @@ public class CoreDataRepositoryHandler implements DataRepositoryHandler {
 	
 	private RepositoryEntry getLocal(NamespacedKey key) {
 		for (LocalRepository local : localRepos.values()) {
-			if (local.getNamespace(key.key()) == null)
+			if (local.getNamespace(key.namespace()) == null)
 				continue;
 			var entry = local.getLocalEntry(key);
 			if (entry != null)
@@ -104,8 +108,7 @@ public class CoreDataRepositoryHandler implements DataRepositoryHandler {
 
 	@Override
 	public void removeRepo(Repository repo) {
-		if (repo == null)
-			throw new IllegalArgumentException("Repo can not be null!");
+		Objects.requireNonNull(repo, "repo");
 		if (repo instanceof LocalRepository local) {
 			if (!localRepos.remove(repo.getName(), local))
 				return;
@@ -114,46 +117,35 @@ public class CoreDataRepositoryHandler implements DataRepositoryHandler {
 		}
 		Collection<? extends RepositoryNamespace> namespaces = repo.getNamespaces();
 		for (RepositoryNamespace namespace : namespaces)
-			repoByNamespace.putIfAbsent(namespace.getNamespace(), repo);
+			repoByNamespace.remove(namespace.getNamespace(), repo);
 		repoByUUID.remove(repo.getUUID(), repo);
 	}
 	
+	/**
+	 * Returns a future of all present entries of the given keys.
+	 * Keys that are not present or failed to load are not contained in the result.
+	 */
 	@Override
 	public Future<Collection<RepositoryEntry>> getEntries(Collection<NamespacedKey> keys) {
-		if (keys == null)
-			throw new IllegalArgumentException("Keys can not be null!");
+		Objects.requireNonNull(keys, "keys");
 		final List<RepositoryEntry> entries = new ArrayList<>(keys.size());
-		FutureListener<RepositoryEntry> listener = null;
-		final AtomicInteger waiting = new AtomicInteger(keys.size());
-		CompletableFuture<Collection<RepositoryEntry>> futureAll = null;
-		for (NamespacedKey key : keys) {
-			RepositoryEntry entry = getLocal(key);
-			if (entry != null) {
-				synchronized (entries) {
-					entries.add(entry);
-					if (waiting.decrementAndGet() <= 0 && futureAll != null)
-						futureAll.complete(entries);
-				}
-				continue;
-			}
-			if (listener == null) {
-				futureAll = new CompletableFuture<>();
-				final CompletableFuture<Collection<RepositoryEntry>> finalFuture = futureAll;
-				listener = (future) -> {
-					RepositoryEntry futureEntry = future.resultNow();
-					if (futureEntry == null)
-						return;
-					synchronized (entries) {
-						entries.add(futureEntry);
-						if (waiting.decrementAndGet() <= 0)
-							finalFuture.complete(entries);
-					}
-				};
-			}
-			getRemote(key).setListener(listener);
-		}
-		if (futureAll == null)
+		if (keys.isEmpty())
 			return new CompleteFuture<>(entries);
+		final AtomicInteger waiting = new AtomicInteger(keys.size());
+		final CompletableFuture<Collection<RepositoryEntry>> futureAll = new CompletableFuture<>();
+		final FutureListener<RepositoryEntry> listener = (future) -> {
+			synchronized (entries) {
+				if (future.isSuccess()) {
+					RepositoryEntry futureEntry = future.resultNow();
+					if (futureEntry != null)
+						entries.add(futureEntry);
+				}
+			}
+			if (waiting.decrementAndGet() == 0)
+				futureAll.complete(entries);
+		};
+		for (NamespacedKey key : keys)
+			getEntry(key, true).setListener(listener);
 		return futureAll;
 	}
 

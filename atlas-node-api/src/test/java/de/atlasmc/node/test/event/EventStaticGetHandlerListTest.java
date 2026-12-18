@@ -13,32 +13,37 @@ public class EventStaticGetHandlerListTest {
 	
 	@Test
 	void testBlockEvents() throws Exception {
-		testEventPacket("de.atlasmc.event.block");
+		testEventPacket("de.atlasmc.node.event.block");
 	}
 	
 	@Test
 	void testEntityEvents() throws ClassNotFoundException {
-		testEventPacket("de.atlasmc.event.entity");
+		testEventPacket("de.atlasmc.node.event.entity");
 	}
 	
 	@Test
 	void testInventoryEvents() throws ClassNotFoundException {
-		testEventPacket("de.atlasmc.event.inventory");
+		testEventPacket("de.atlasmc.node.event.inventory");
 	}
 	
 	@Test
 	void testNetworkEvents() throws ClassNotFoundException {
-		testEventPacket("de.atlasmc.event.network");
+		testEventPacket("de.atlasmc.node.event.network");
 	}
 	
 	@Test
 	void testPlayerEvents() throws ClassNotFoundException {
-		testEventPacket("de.atlasmc.event.player");
+		testEventPacket("de.atlasmc.node.event.player");
 	}
 	
 	@Test
-	void testProxyEvents() throws ClassNotFoundException {
-		testEventPacket("de.atlasmc.event.proxy");
+	void testServerEvents() throws ClassNotFoundException {
+		testEventPacket("de.atlasmc.node.event.server");
+	}
+	
+	@Test
+	void testSocketEvents() throws ClassNotFoundException {
+		testEventPacket("de.atlasmc.node.event.socket");
 	}
 
 	private void testEventPacket(String string) throws ClassNotFoundException {

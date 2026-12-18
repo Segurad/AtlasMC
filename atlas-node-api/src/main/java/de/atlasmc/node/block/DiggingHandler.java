@@ -3,7 +3,7 @@ package de.atlasmc.node.block;
 import de.atlasmc.node.WorldLocation;
 import de.atlasmc.node.entity.Player;
 import de.atlasmc.node.world.World;
-import de.atlasmc.tick.Tickable;
+import de.atlasmc.threads.Tickable;
 
 /**
  * Handles the digging of a {@link Block}

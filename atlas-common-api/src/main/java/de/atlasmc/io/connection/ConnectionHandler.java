@@ -10,6 +10,7 @@ import de.atlasmc.io.PacketChunker;
 import de.atlasmc.io.Protocol;
 import de.atlasmc.log.Log;
 import de.atlasmc.util.annotation.NotNull;
+import de.atlasmc.util.annotation.Nullable;
 import de.atlasmc.util.annotation.ThreadSafe;
 import de.atlasmc.util.codec.CodecContext;
 import io.netty.util.concurrent.Future;
@@ -18,22 +19,23 @@ import io.netty.util.concurrent.GenericFutureListener;
 @ThreadSafe
 public interface ConnectionHandler {
 	
+	@NotNull
 	InetSocketAddress getRemoteAddress();
 	
 	/**
 	 * Sends a packet
 	 * @param packet
 	 */
-	void sendPacket(Packet packet);
+	void sendPacket(@NotNull Packet packet);
 	
 	/**
 	 * Sends a packet and invokes the given
 	 * @param packet
 	 * @param listener
 	 */
-	void sendPacket(Packet packet, GenericFutureListener<? extends Future<? super Void>> listener);
+	void sendPacket(@NotNull Packet packet, @Nullable GenericFutureListener<? extends Future<? super Void>> listener);
 	
-	void sendChunkedPacket(PacketChunker<? extends Packet> chunker);
+	void sendChunkedPacket(@NotNull PacketChunker<? extends Packet> chunker);
 	
 	void setProtocol(Protocol protocol);
 	
@@ -66,7 +68,7 @@ public interface ConnectionHandler {
 	
 	void setExceptionHandler(IOExceptionHandler handler);
 
-	boolean handleException(Throwable cause);
+	boolean handleException(@NotNull Throwable cause);
 	
 	void setCompressionThreshold(int threshold);
 	
@@ -80,7 +82,7 @@ public interface ConnectionHandler {
 	
 	boolean hasDecompression();
 	
-	void handlePacket(Packet packet) throws IOException;
+	void handlePacket(@NotNull Packet packet) throws IOException;
 	
 	/**
 	 * Sets whether or not this connection handles sync packets

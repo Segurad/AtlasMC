@@ -29,18 +29,21 @@ class CoreTrackingTarget<T extends Entity> implements TrackingTarget<T> {
 	/**
 	 * Immutable view
 	 */
+	@NotNull
 	final Set<T> entitiesView;
 	/**
 	 * All perceptions of this target
 	 */
+	@NotNull
 	final Set<CoreTrackedPerception<T>> perceptions;
 	/**
 	 * Chunk storage for this target
 	 */
+	@NotNull
 	final Long2ObjectMap<CoreTrackedChunk<T>> chunks;
 	
 	public CoreTrackingTarget(@NotNull Class<T> target) {
-		this.target = Objects.requireNonNull(target);
+		this.target = Objects.requireNonNull(target, "target");
 		this.entities = new HashSet<>();
 		this.entitiesView = Collections.unmodifiableSet(entities);
 		this.perceptions = new HashSet<>();

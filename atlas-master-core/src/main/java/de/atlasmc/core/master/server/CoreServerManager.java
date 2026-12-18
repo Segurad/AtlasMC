@@ -16,7 +16,7 @@ import de.atlasmc.master.server.ServerGroupBuilder;
 import de.atlasmc.master.server.ServerManager;
 import de.atlasmc.registry.Registries;
 import de.atlasmc.registry.Registry;
-import de.atlasmc.tick.Tickable;
+import de.atlasmc.threads.Tickable;
 
 public class CoreServerManager implements ServerManager, Tickable {
 

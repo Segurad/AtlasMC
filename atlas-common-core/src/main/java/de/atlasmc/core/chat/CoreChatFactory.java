@@ -1,6 +1,7 @@
 package de.atlasmc.core.chat;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Objects;
 
 import de.atlasmc.Color;
@@ -32,7 +33,7 @@ public class CoreChatFactory implements ChatFactory {
 
 	@Override
 	public String snbtToLegacy(CharSequence snbt, char formatPrefix) {
-		if (snbt.charAt(0) != '{')
+		if (snbt.length() == 0 || snbt.charAt(0) != '{')
 			return snbt.toString();
 		return componentToLegacy(snbtToComponent(snbt), formatPrefix);
 	}
@@ -51,88 +52,128 @@ public class CoreChatFactory implements ChatFactory {
 	public String componentToLegacy(ChatComponent component, char formatPrefix) {
 		Objects.requireNonNull(component, "component");
 		StringBuilder builder = new StringBuilder();
-		buildLegacy(builder, component, formatPrefix);
+		buildLegacy(builder, component, Style.NONE, new Style[] { Style.NONE }, formatPrefix);
 		return builder.toString();
 	}
 	
-	private void buildLegacy(StringBuilder builder, ChatComponent component, char formatPrefix) {
-		if (!(component instanceof TextComponent) || component.getClass() != BaseComponent.class) {	
-			ColorValue color = component.getColor();
-			if (color != null && color instanceof ChatColor chat) {
-				builder.append(formatPrefix);
-				builder.append(chat.getFormatID());
-			}
-			if (color != ChatColor.RESET) {
-				if (component.isBold()) {
-					builder.append(formatPrefix);
-					builder.append(ChatColor.BOLD.getFormatID());
+	/**
+	 * Appends the text of the component and its children.
+	 * Codes are only written if the style differs from the style active in the output.
+	 * A changed style is always written in full because legacy formats can only be removed by a color or reset.
+	 * @param parent style of the parent component
+	 * @param active the style currently active in the output
+	 */
+	private void buildLegacy(StringBuilder builder, ChatComponent component, Style parent, Style[] active, char formatPrefix) {
+		Style style = parent.apply(component);
+		if (component instanceof TextComponent text) {
+			String value = text.getValue();
+			if (value != null && !value.isEmpty()) {
+				if (!style.equals(active[0])) {
+					writeLegacyStyle(builder, style, formatPrefix);
+					active[0] = style;
 				}
-				if (component.isItalic()) {
-					builder.append(formatPrefix);
-					builder.append(ChatColor.ITALIC.getFormatID());
-				}
-				if (component.isObfuscated()) {
-					builder.append(formatPrefix);
-					builder.append(ChatColor.OBFUSCATED.getFormatID());
-				}
-				if (component.isStrikethrough()) {
-					builder.append(formatPrefix);
-					builder.append(ChatColor.STRIKETHROUGH.getFormatID());
-				}
-				if (component.isUnderlined()) {
-					builder.append(formatPrefix);
-					builder.append(ChatColor.UNDERLINE.getFormatID());
-				}
-			}
-			if (component instanceof TextComponent text) {
-				builder.append(text.getValue());
+				builder.append(value);
 			}
 		}
 		if (component.hasExtra()) {
 			for (ChatComponent child : component.getExtra()) {
-				buildLegacy(builder, child, formatPrefix);
+				buildLegacy(builder, child, style, active, formatPrefix);
 			}
 		}
 	}
+	
+	private static void writeLegacyStyle(StringBuilder builder, Style style, char formatPrefix) {
+		ColorValue color = style.color();
+		if (color instanceof ChatColor chat) {
+			builder.append(formatPrefix).append(chat.getFormatID());
+		} else if (color != null) {
+			builder.append(formatPrefix).append('#').append(String.format("%06x", color.asRGB() & 0xFFFFFF));
+		} else {
+			builder.append(formatPrefix).append(ChatColor.RESET.getFormatID());
+		}
+		if (style.bold())
+			builder.append(formatPrefix).append(ChatColor.BOLD.getFormatID());
+		if (style.italic())
+			builder.append(formatPrefix).append(ChatColor.ITALIC.getFormatID());
+		if (style.obfuscated())
+			builder.append(formatPrefix).append(ChatColor.OBFUSCATED.getFormatID());
+		if (style.strikethrough())
+			builder.append(formatPrefix).append(ChatColor.STRIKETHROUGH.getFormatID());
+		if (style.underlined())
+			builder.append(formatPrefix).append(ChatColor.UNDERLINE.getFormatID());
+	}
 
+	/**
+	 * Converts legacy text to a component.
+	 * Each text segment becomes a sibling with the style active at its position.
+	 * Like in legacy text a color resets all formats, formats accumulate and reset clears everything.
+	 */
 	@Override
 	public ChatComponent legacyToComponent(CharSequence legacy, char formatPrefix) {
-		TextComponent base = new TextComponent();
-		TextComponent current = base;
-		int textStart = 0;
-		boolean readText = false;
-		for (int i = 0; i < legacy.length(); i++) {
+		final TextComponent base = new TextComponent("");
+		final int length = legacy.length();
+		final StringBuilder text = new StringBuilder();
+		TextComponent current = new TextComponent();
+		for (int i = 0; i < length; i++) {
 			char c = legacy.charAt(i);
-			if (c == formatPrefix) {
-				if (readText) {
-					current.setValue(legacy.subSequence(textStart, i-1).toString());
-					readText = false;
-					current = new TextComponent();
-					base.addExtra(current);
-				}
-				if (i+1 >= legacy.length()) // Return because end is reached
-					return base;
-				c = legacy.charAt(++i);
-				ChatColor color = ChatColor.getByFormatID(c);
-				if (color != null)
-					color.modify(current);
-				else if (c == '#') {
-					if (i+6 >= legacy.length())
-						return base;
-					int rgb = Integer.parseInt(legacy, i+1, i+6, 16);
-					i+=6;
-					current.setColor(Color.fromRGB(rgb));
-				}
+			if (c != formatPrefix) {
+				text.append(c);
 				continue;
-			} else if (!readText) {
-				readText = true;
-				textStart = i;
 			}
+			if (i + 1 >= length) // dangling prefix at end
+				break;
+			char code = legacy.charAt(i + 1);
+			ChatColor format = ChatColor.getByFormatID(code);
+			Color hex = null;
+			if (format == null && code == '#' && isHexColor(legacy, i + 2)) // invalid hex colors are handled as unknown code
+				hex = Color.fromRGB(Integer.parseInt(legacy, i + 2, i + 8, 16));
+			if (format == null && hex == null) { // unknown code drop prefix and code
+				i++;
+				continue;
+			}
+			if (text.length() > 0) { // finish current segment and continue with its style
+				current.setValue(text.toString());
+				base.addExtra(current);
+				current = copyStyle(current);
+				text.setLength(0);
+			}
+			if (format == null) { // hex color
+				ChatColor.RESET.modify(current);
+				current.setColor(hex);
+				i += 7;
+				continue;
+			}
+			switch (format) {
+			case BOLD, ITALIC, OBFUSCATED, STRIKETHROUGH, UNDERLINE, RESET:
+				format.modify(current);
+				break;
+			default: // colors reset formats
+				ChatColor.RESET.modify(current);
+				format.modify(current);
+				break;
+			}
+			i++;
 		}
-		if (readText) {
-			current.setValue(legacy.subSequence(textStart, legacy.length()).toString());
+		if (text.length() > 0) {
+			current.setValue(text.toString());
+			base.addExtra(current);
 		}
+		if (!base.hasExtra())
+			return base;
+		List<ChatComponent> extra = base.getExtra();
+		if (extra.size() == 1)
+			return extra.get(0);
 		return base;
+	}
+
+	private static TextComponent copyStyle(TextComponent component) {
+		return new TextComponent()
+				.setColor(component.getColor())
+				.setBold(component.isBold())
+				.setItalic(component.isItalic())
+				.setUnderlined(component.isUnderlined())
+				.setStrikethrough(component.isStrikethrough())
+				.setObfuscated(component.isObfuscated());
 	}
 
 	@Override
@@ -152,9 +193,8 @@ public class CoreChatFactory implements ChatFactory {
 				if (i+1 >= legacy.length()) // Return because end is reached
 					continue;
 				c = legacy.charAt(++i);
-				if (c == 'x') {
+				if (c == '#' && isHexColor(legacy, i + 1)) // hex color (bungee style hex colors prefix each digit and are skipped as codes)
 					i+=6;
-				}
 				continue;
 			}
 			builder.append(c);
@@ -162,10 +202,25 @@ public class CoreChatFactory implements ChatFactory {
 		return builder.toString();
 	}
 
+	/**
+	 * Returns whether or not the 6 characters at the given index are a hex color
+	 * @param text to check
+	 * @param start index of the first digit
+	 * @return true if valid hex color
+	 */
+	private static boolean isHexColor(CharSequence text, int start) {
+		if (start + 6 > text.length())
+			return false;
+		for (int i = start; i < start + 6; i++) {
+			if (Character.digit(text.charAt(i), 16) == -1)
+				return false;
+		}
+		return true;
+	}
+
 	@Override
 	public String componentToRawText(ChatComponent component) {
-		if (component == null)
-			throw new IllegalArgumentException("Component can not be null!");
+		Objects.requireNonNull(component, "component");
 		StringBuilder builder = new StringBuilder();
 		buildRawText(builder, component);
 		return builder.toString();
@@ -197,45 +252,50 @@ public class CoreChatFactory implements ChatFactory {
 
 	@Override
 	public String componentToConsole(ChatComponent component) {
-		if (component == null)
-			throw new IllegalArgumentException("Component can not be null!");
+		Objects.requireNonNull(component, "component");
 		StringBuilder builder = new StringBuilder();
-		buildConsole(builder, component);
+		buildConsole(builder, component, Style.NONE, new Style[] { Style.NONE });
 		builder.append(ChatColor.RESET.asConsoleColor());
 		return builder.toString();
 	}
 	
-	private void buildConsole(StringBuilder builder, ChatComponent component) {
-		if (!(component instanceof TextComponent) || component.getClass() != BaseComponent.class) {	
-			ColorValue color = component.getColor();
-			if (color != ChatColor.RESET) {
-				if (component.isBold()) {
-					builder.append(ChatColor.BOLD.asConsoleColor());
+	/**
+	 * Appends the text of the component and its children.
+	 * Like {@link #buildLegacy(StringBuilder, ChatComponent, Style, Style[], char)} a changed style is written in full after a reset.
+	 */
+	private void buildConsole(StringBuilder builder, ChatComponent component, Style parent, Style[] active) {
+		Style style = parent.apply(component);
+		if (component instanceof TextComponent text) {
+			String value = text.getValue();
+			if (value != null && !value.isEmpty()) {
+				if (!style.equals(active[0])) {
+					writeConsoleStyle(builder, style);
+					active[0] = style;
 				}
-				if (component.isItalic()) {
-					builder.append(ChatColor.ITALIC.asConsoleColor());
-				}
-				if (component.isObfuscated()) {
-					builder.append(ChatColor.OBFUSCATED.asConsoleColor());
-				}
-				if (component.isStrikethrough()) {
-					builder.append(ChatColor.STRIKETHROUGH.asConsoleColor());
-				}
-				if (component.isUnderlined()) {
-					builder.append(ChatColor.UNDERLINE.asConsoleColor());
-				}
-			} else {
-				builder.append(component.getColor().asConsoleColor());
-			}
-			if (component instanceof TextComponent text) {
-				builder.append(text.getValue());
+				builder.append(value);
 			}
 		}
 		if (component.hasExtra()) {
 			for (ChatComponent child : component.getExtra()) {
-				buildConsole(builder, child);
+				buildConsole(builder, child, style, active);
 			}
 		}
+	}
+	
+	private static void writeConsoleStyle(StringBuilder builder, Style style) {
+		builder.append(ChatColor.RESET.asConsoleColor());
+		if (style.color() != null)
+			builder.append(style.color().asConsoleColor());
+		if (style.bold())
+			builder.append(ChatColor.BOLD.asConsoleColor());
+		if (style.italic())
+			builder.append(ChatColor.ITALIC.asConsoleColor());
+		if (style.obfuscated())
+			builder.append(ChatColor.OBFUSCATED.asConsoleColor());
+		if (style.strikethrough())
+			builder.append(ChatColor.STRIKETHROUGH.asConsoleColor());
+		if (style.underlined())
+			builder.append(ChatColor.UNDERLINE.asConsoleColor());
 	}
 
 	@Override
@@ -265,13 +325,37 @@ public class CoreChatFactory implements ChatFactory {
 
 	@Override
 	public void toNBT(CharSequence key, Chat chat, NBTWriter writer) throws IOException {
-		if (chat instanceof ChatComponent comp) {
-			writer.writeCompoundTag(key);
-			ChatComponent.NBT_CODEC.serialize(comp, writer);
-			writer.writeEndTag();
-		} else {
-			writer.writeStringTag(key, chat.toText());
+		// a string tag is read as plain text so formatted text is always written as component
+		ChatComponent comp = chat instanceof ChatComponent component ? component : chat.toComponent();
+		writer.writeCompoundTag(key);
+		ChatComponent.NBT_CODEC.serialize(comp, writer);
+		writer.writeEndTag();
+	}
+
+	/**
+	 * Effective style of a component including the style inherited from its parents
+	 */
+	private record Style(ColorValue color, boolean bold, boolean italic, boolean obfuscated, boolean strikethrough, boolean underlined) {
+		
+		static final Style NONE = new Style(null, false, false, false, false, false);
+		
+		/**
+		 * Returns the style of the given component that is a child of a component with this style
+		 * @param component child
+		 * @return style of the child
+		 */
+		Style apply(ChatComponent component) {
+			ColorValue color = component.getColor();
+			if (color == ChatColor.RESET)
+				return NONE;
+			return new Style(color != null ? color : this.color, 
+					bold || component.isBold(), 
+					italic || component.isItalic(), 
+					obfuscated || component.isObfuscated(), 
+					strikethrough || component.isStrikethrough(), 
+					underlined || component.isUnderlined());
 		}
+		
 	}
 
 }

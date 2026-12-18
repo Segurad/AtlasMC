@@ -10,18 +10,18 @@ import de.atlasmc.util.annotation.ThreadSafe;
 @ThreadSafe
 public interface CacheHandler {
 
-	long getDefaultIntervall();
+	int getDefaultInterval();
 	
-	void setDefaultIntervall(int intervall);
+	void setDefaultInterval(int interval);
 
 	/**
-	 * Registers a {@link CacheHolder} with {@link #getDefaultIntervall()}
+	 * Registers a {@link CacheHolder} with {@link #getDefaultInterval()}
 	 * @param holder to register
 	 * @return true if registered
 	 */
 	boolean register(CacheHolder holder);
 	
-	boolean register(CacheHolder holder, int intervall);
+	boolean register(CacheHolder holder, int interval);
 	
 	boolean unregister(CacheHolder holder);
 	

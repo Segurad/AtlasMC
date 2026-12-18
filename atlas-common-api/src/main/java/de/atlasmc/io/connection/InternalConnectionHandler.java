@@ -5,12 +5,14 @@ import java.net.InetSocketAddress;
 import de.atlasmc.io.Packet;
 import de.atlasmc.io.Protocol;
 import de.atlasmc.log.Log;
+import de.atlasmc.util.annotation.NotNull;
 import io.netty.util.concurrent.Future;
 import io.netty.util.concurrent.GenericFutureListener;
 
 public class InternalConnectionHandler extends AbstractConnectionHandler {
 
-	private static final InetSocketAddress ADDRESS = InetSocketAddress.createUnresolved("localhost", 0);
+	@NotNull
+	private static final InetSocketAddress ADDRESS = InetSocketAddress.createUnresolved("localhost", 666);
 	
 	private volatile boolean inboundTerminated;
 	private volatile boolean outboundTerminated;

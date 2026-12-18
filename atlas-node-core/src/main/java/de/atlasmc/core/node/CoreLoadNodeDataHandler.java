@@ -25,6 +25,7 @@ import de.atlasmc.plugin.startup.StartupHandlerRegister;
 import de.atlasmc.plugin.startup.StartupStageHandler;
 import de.atlasmc.registry.Registries;
 import de.atlasmc.util.FileUtils;
+import de.atlasmc.util.concurrent.future.Future;
 import de.atlasmc.util.configuration.ConfigurationSection;
 import de.atlasmc.util.configuration.ConfigurationSerializable;
 import de.atlasmc.util.configuration.file.JsonConfiguration;
@@ -62,14 +63,7 @@ class CoreLoadNodeDataHandler implements StartupStageHandler {
 		List<String> nodeConfigNames = config.getStringList("node-configs", List.of());
 		Set<String> serverGroupNames = new HashSet<>();
 		if (!nodeConfigNames.isEmpty()) {
-			Collection<NodeConfig> nodeConfigs;
-			try {
-				 nodeConfigs = AtlasNetwork.getMasterClient().getNodeConfigs(nodeConfigNames).get();
-			} catch (Exception e) {
-				log.error("Error while loading node configs!", e);
-				context.fail();
-				return;
-			}
+			var nodeConfigs = Future.getFutureResults(nodeConfigNames, AtlasNetwork.getMasterClient()::getNodeConfig);
 			for (NodeConfig cfg : nodeConfigs) {
 				serverGroupNames.addAll(cfg.getServerGroups());
 				for (String module : cfg.getCoreModules())

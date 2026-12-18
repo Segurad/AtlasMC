@@ -16,7 +16,7 @@ public class RegistryVarIntConstructor<T, K extends ProtocolRegistryValue> exten
 
 	@Override
 	protected K getKey(int id) {
-		return registry.getValue(id);
+		return registry.getValueSafe(id);
 	}
 
 }

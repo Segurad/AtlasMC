@@ -27,6 +27,11 @@ public interface Repository {
 	
 	boolean isReadOnly();
 	
+	/**
+	 * Returns a future for the entry. The result may be null in case the entry is not found.
+	 * @param key
+	 * @return future
+	 */
 	@NotNull
 	Future<RepositoryEntry> getEntry(NamespacedKey key);
 

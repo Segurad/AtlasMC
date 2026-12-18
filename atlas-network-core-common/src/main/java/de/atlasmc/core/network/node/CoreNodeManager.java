@@ -8,7 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import de.atlasmc.core.network.CoreAtlasNode;
 import de.atlasmc.network.AtlasNode;
 import de.atlasmc.network.NodeManager;
-import de.atlasmc.tick.Tickable;
+import de.atlasmc.threads.Tickable;
 import de.atlasmc.util.concurrent.future.Future;
 
 public class CoreNodeManager implements NodeManager, Tickable {

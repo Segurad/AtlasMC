@@ -25,10 +25,10 @@ import de.atlasmc.node.world.World;
 import de.atlasmc.registry.Registries;
 import de.atlasmc.registry.Registry;
 import de.atlasmc.scheduler.Scheduler;
-import de.atlasmc.tick.AtlasThread;
-import de.atlasmc.tick.AtlasThreadTask;
-import de.atlasmc.tick.AtlasThreadTaskFactory;
-import de.atlasmc.tick.AtlasThreadTaskManager;
+import de.atlasmc.threads.AtlasThread;
+import de.atlasmc.threads.AtlasThreadTask;
+import de.atlasmc.threads.AtlasThreadTaskFactory;
+import de.atlasmc.threads.AtlasThreadTaskManager;
 import de.atlasmc.util.Pair;
 import de.atlasmc.util.concurrent.future.CompleteFuture;
 import de.atlasmc.util.concurrent.future.Future;
@@ -139,32 +139,37 @@ public class CoreInternalServer extends CoreAbstractNodeServer implements Intern
 		Future<Boolean> future = tryTarget(Status.ONLINE, Status.AWAIT_START);
 		if (future != null)
 			return future;
-		lock.lock();
-		future = tryTarget(Status.ONLINE, Status.AWAIT_START);
-		if (future != null) {
-			lock.unlock();
-			return future;
-		}
-		status = Status.STARTUP;
-		targetStatus = Status.ONLINE;
-		logger.info("Starting...");
-		AtlasThread<CoreInternalServer> thread = this.thread = new AtlasThread<>(this.getServerName(), 50, logger, false,  this);
-		logger.debug("Initializing startup hooks...");
-		buildTasks(thread.getStartupTasks(), TASKS_ON_STARTUP, "startup-tasks");
-		logger.debug("Initializing shutdown hooks...");
-		buildTasks(thread.getShutdownTasks(), TASKS_ON_SHUTDOWN, "shutdown-hooks");
-		logger.debug("Initializing tick tasks...");
-		buildTasks(thread.getTickTasks(), TASKS_ON_TICK, "tick-tasks");
-		this.future = future = thread.startThread();
-		lock.unlock();
-		future.setListener((_) -> {
+		try {
 			lock.lock();
-			logger.info("Server online...");
-			this.status = Status.ONLINE;
-			this.targetStatus = null;
-			this.future = null;
+			future = tryTarget(Status.ONLINE, Status.AWAIT_START);
+			if (future != null) {
+				return future;
+			}
+			status = Status.STARTUP;
+			targetStatus = Status.ONLINE;
+			logger.info("Starting...");
+			AtlasThread<CoreInternalServer> thread = this.thread = new AtlasThread<>(this.getServerName(), 50, logger, false,  this);
+			logger.debug("Initializing startup hooks...");
+			buildTasks(thread.getStartupTasks(), TASKS_ON_STARTUP, "startup-tasks");
+			logger.debug("Initializing shutdown hooks...");
+			buildTasks(thread.getShutdownTasks(), TASKS_ON_SHUTDOWN, "shutdown-hooks");
+			logger.debug("Initializing tick tasks...");
+			buildTasks(thread.getTickTasks(), TASKS_ON_TICK, "tick-tasks");
+			this.future = future = thread.startThread();
+			future.setListener((_) -> {
+				try {
+					lock.lock();
+					logger.info("Server online...");
+					this.status = Status.ONLINE;
+					this.targetStatus = null;
+					this.future = null;
+				} finally {
+					lock.unlock();
+				}
+			});
+		} finally {
 			lock.unlock();
-		});
+		}
 		return future;
 	}
 	
@@ -256,28 +261,33 @@ public class CoreInternalServer extends CoreAbstractNodeServer implements Intern
 		Future<Boolean> future = tryTarget(Status.OFFLINE, Status.ONLINE);
 		if (future != null)
 			return future;
-		lock.lock();
-		future = tryTarget(Status.OFFLINE, Status.ONLINE);
-		if (future != null) {
-			lock.unlock();
-			return future;
-		}
-		status = Status.SHUTDOWN;
-		targetStatus = Status.OFFLINE;
-		logger.info("Shutting down...");
-		this.scheduler.shutdown();
-		this.scheduler = null;
-		this.future = future = this.thread.stopThread();
-		lock.unlock();
-		future.setListener((_) -> {
+		try {
 			lock.lock();
-			logger.info("Server offline...");
-			this.status = Status.OFFLINE;
-			this.thread = null;
-			this.targetStatus = null;
-			this.future = null;
+			future = tryTarget(Status.OFFLINE, Status.ONLINE);
+			if (future != null) {
+				return future;
+			}
+			status = Status.SHUTDOWN;
+			targetStatus = Status.OFFLINE;
+			logger.info("Shutting down...");
+			this.scheduler.shutdown();
+			this.scheduler = null;
+			this.future = future = this.thread.stopThread();
+			future.setListener((_) -> {
+				try {
+					lock.lock();
+					logger.info("Server offline...");
+					this.status = Status.OFFLINE;
+					this.thread = null;
+					this.targetStatus = null;
+					this.future = null;
+				} finally {
+					lock.unlock();
+				}
+			});
+		} finally {
 			lock.unlock();
-		});
+		}
 		return future;
 	}
 
@@ -286,33 +296,38 @@ public class CoreInternalServer extends CoreAbstractNodeServer implements Intern
 		Future<Boolean> future = tryTarget(Status.AWAIT_START, Status.OFFLINE);
 		if (future != null)
 			return future;
-		lock.lock();
-		future = tryTarget(Status.AWAIT_START, Status.OFFLINE);
-		if (future != null) {
-			lock.unlock();
-			return future;
-		}
-		status = Status.PREPARATION;
-		logger.info("Preparing...");
-		CoreInternalServerPreparingTask task = new CoreInternalServerPreparingTask(this);
-		this.future = future = task.getFuture();
-		targetStatus = Status.AWAIT_START;
-		lock.unlock();
-		future.setListener((f) -> {
+		try {
 			lock.lock();
-			if (f.resultNow()) {
-				if (status == Status.PREPARATION) {
-					this.status = Status.AWAIT_START;
-				}
-			} else {
-				logger.info("Failed preparation!", f.cause());
-				this.status = Status.OFFLINE;
+			future = tryTarget(Status.AWAIT_START, Status.OFFLINE);
+			if (future != null) {
+				return future;
 			}
-			this.targetStatus = null;
-			this.future = null;
+			status = Status.PREPARATION;
+			logger.info("Preparing...");
+			CoreInternalServerPreparingTask task = new CoreInternalServerPreparingTask(this);
+			this.future = future = task.getFuture();
+			targetStatus = Status.AWAIT_START;
+			future.setListener((f) -> {
+				try {
+					lock.lock();
+					if (f.resultNow()) {
+						if (status == Status.PREPARATION) {
+							this.status = Status.AWAIT_START;
+						}
+					} else {
+						logger.info("Failed preparation!", f.cause());
+						this.status = Status.OFFLINE;
+					}
+					this.targetStatus = null;
+					this.future = null;
+				} finally {
+					lock.unlock();
+				}
+			});
+			Atlas.getScheduler().runAsyncTask(Atlas.getSystem(), task);
+		} finally {
 			lock.unlock();
-		});
-		Atlas.getScheduler().runAsyncTask(Atlas.getSystem(), task);
+		}
 		return future;
 	}
 

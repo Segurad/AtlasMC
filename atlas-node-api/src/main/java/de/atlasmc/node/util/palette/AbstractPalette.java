@@ -39,7 +39,7 @@ public abstract class AbstractPalette<E> implements Palette<E> {
 		if (palette.getBitsPerValue() > 0) {
 			this.values = new VariableValueArray(palette.getValues());
 		} else {
-			this.values = new VariableValueArray(minBitsPerEntry, palette.getCapacity());
+			this.values = new VariableValueArray(palette.getCapacity(), minBitsPerEntry);
 		}
 		setEntries(palette.getEntries());
 		remap();
@@ -61,7 +61,7 @@ public abstract class AbstractPalette<E> implements Palette<E> {
 		 * May be 0 for no limit
 		 */
 		this.maxBitsPerEntry = maxBitsPerEntry;
-		this.values = new VariableValueArray(minBitsPerEntry, capacity);
+		this.values = new VariableValueArray(capacity, minBitsPerEntry);
 	}
 	
 	/**

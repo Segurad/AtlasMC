@@ -19,7 +19,7 @@ import de.atlasmc.nbt.tag.NBT;
  * elements of a {@link TagType#COMPOUND} list are opened with {@link #writeCompoundTag()} and closed with {@link #writeEndTag()},
  * lists are closed automatically once the given payload size is reached.
  */
-public class NBTObjectWriter extends AbstractNBTWriter implements NBTWriter {
+public class NBTObjectWriter extends AbstractNBTWriter {
 	
 	private final Deque<NBT> containers = new ArrayDeque<>();
 	private NBT highestContainer;

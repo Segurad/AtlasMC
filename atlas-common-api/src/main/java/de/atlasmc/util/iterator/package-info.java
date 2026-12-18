@@ -1,4 +1,4 @@
 /**
- * Some usefull iterators
+ * Some useful iterators
  */
 package de.atlasmc.util.iterator;

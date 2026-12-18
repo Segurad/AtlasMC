@@ -225,9 +225,8 @@ public class Location extends Vector3d implements OpenCloneable {
 			return true;
 		if (obj == null)
 			return false;
-		if (obj instanceof Location)
+		if (!(obj instanceof Location other))
 			return false;
-		Location other = (Location) obj;
 		return pitch == other.pitch
 				&& x == other.x
 				&& y == other.y

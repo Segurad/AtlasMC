@@ -5,7 +5,7 @@ import java.util.UUID;
 
 import de.atlasmc.node.entity.Entity;
 import de.atlasmc.node.world.World;
-import de.atlasmc.tick.Tickable;
+import de.atlasmc.threads.Tickable;
 import de.atlasmc.util.annotation.NotNull;
 import de.atlasmc.util.annotation.Nullable;
 
@@ -15,7 +15,7 @@ public interface EntityTracker extends Tickable {
 	<T extends Entity> TrackingTarget<T> getTarget(Class<T> clazz);
 	
 	@NotNull
-	<T extends Entity> TrackingTarget<T> createTarget(Class<T> clazz);
+	<T extends Entity> TrackingTarget<T> createTarget(@NotNull Class<T> clazz);
 	
 	@NotNull
 	Collection<TrackingTarget<? extends Entity>> getTargets();
@@ -24,22 +24,31 @@ public interface EntityTracker extends Tickable {
 	Collection<Entity> getEntities();
 	
 	@NotNull
-	<T extends Entity> Collection<T> getEntitiesByClass(Class<T> clazz);
+	<T extends Entity> Collection<T> getEntitiesByClass(@NotNull Class<T> clazz);
 	
 	@Nullable
 	Entity getEntity(int entityID);
 	
 	@Nullable
-	Entity getEntity(UUID uuid);
+	Entity getEntity(@NotNull UUID uuid);
 
+	/**
+	 * Returns all entities within the given chunk
+	 * @param x
+	 * @param z
+	 * @return entities
+	 */
 	@NotNull
 	Collection<Entity> getEntities(int x, int z);
 	
-	<C extends Collection<Entity>> C getEntities(int x, int z, C entities);
+	@NotNull
+	<C extends Collection<Entity>> C getEntities(int x, int z, @NotNull C entities);
 
-	<T extends Entity> Collection<T> getEntitesByClasses(int x, int z, Class<T> clazz);
+	@NotNull
+	<T extends Entity> Collection<T> getEntitesByClasses(int x, int z, @NotNull Class<T> clazz);
 
-	<T extends Entity, C extends Collection<T>> C getEntitesByClasses(int x, int z, Class<T> clazz, C entities);
+	@NotNull
+	<T extends Entity, C extends Collection<T>> C getEntitesByClasses(int x, int z, @NotNull Class<T> clazz, @NotNull C entities);
 	
 	/**
 	 * Tracks the given entity. should be called by the entity itself on {@link Entity#spawn(World, double, double, double, float, float)}
@@ -50,8 +59,8 @@ public interface EntityTracker extends Tickable {
 	 * @return binding
 	 */
 	@NotNull
-	TrackerBinding register(Entity entity, EntityPerception perception);
+	TrackerBinding register(@NotNull Entity entity, @Nullable EntityPerception perception);
 	
-	boolean isRegistered(Entity entity);
+	boolean isRegistered(@NotNull Entity entity);
 	
 }

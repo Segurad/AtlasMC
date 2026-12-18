@@ -9,9 +9,9 @@ import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 
 import de.atlasmc.NamespacedKey;
-import de.atlasmc.registry.ProtocolRegistry;
 import de.atlasmc.registry.ProtocolRegistryValue;
 import de.atlasmc.registry.Registry;
+import de.atlasmc.registry.RegistryKey;
 import de.atlasmc.util.map.CopyOnWriteArrayListMultimap;
 import de.atlasmc.util.map.Multimap;
 
@@ -32,15 +32,15 @@ public class Tags {
 		return createTag(key, clazz, null);
 	}
 	
-	public static <T extends ProtocolRegistryValue> ProtocolTag<T> createTag(NamespacedKey key, ProtocolRegistry<T> registry) {
+	public static <T extends ProtocolRegistryValue> ProtocolTag<T> createTag(NamespacedKey key, RegistryKey<T> registry) {
 		Objects.requireNonNull(key, "key");
 		Objects.requireNonNull(registry, "registry");
+		modifyLock.lock();
 		try {
-			modifyLock.lock();
 			Tag<?> rawTag = tags.get(key);
 			if (rawTag != null) {
 				if (!(rawTag instanceof ProtocolTag)) {
-					throw new IllegalStateException("Tag present but was not ProtocolTag: " + key.toString());
+					throw new IllegalStateException("Tag present but was not ProtocolTag: " + key);
 				}
 				@SuppressWarnings("unchecked")
 				ProtocolTag<T> tag = (ProtocolTag<T>) rawTag;
@@ -64,8 +64,8 @@ public class Tags {
 	private static <T> Tag<T> createTag(NamespacedKey key, Class<?> clazz, Registry<T> registry) {
 		Objects.requireNonNull(key, "key");
 		Objects.requireNonNull(clazz, "clazz");
+		modifyLock.lock();
 		try {
-			modifyLock.lock();
 			Tag<?> rawTag = tags.get(key);
 			if (rawTag != null) {
 				@SuppressWarnings("unchecked")

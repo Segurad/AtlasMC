@@ -28,7 +28,7 @@ public class CorePluginInfoCommand implements CommandExecutor {
 			sender.sendMessage("- " + author);
 		var proto = plugin.getPrototype();
 		var locks = manager.lockCount(plugin);
-		sender.sendMessage("Status: " + (plugin.isLoaded() ? plugin.isEnabled() ? "enabled" : "loaded" : "unloaded"));
+		sender.sendMessage("Status: " + plugin.getState().name().toLowerCase());
 		sender.sendMessage("Locks: " + locks);
 		sender.sendMessage("Keep-Loaded: " + manager.isKeepLoaded(plugin));
 		sender.sendMessage("Required Features: " + String.join(", ", proto.getRequiredFeatures()));

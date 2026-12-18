@@ -20,7 +20,7 @@ public class SQLConnectionPool {
 	public static final long DEFAULT_FETCH_TIMOUT;
 	
 	static {
-		DEFAULT_FETCH_TIMOUT = NumberConversion.toLong(System.getProperty("de.atlasmc.util.sql.defaultConnectionPoolFetchTimout"), 500);
+		DEFAULT_FETCH_TIMOUT = NumberConversion.toLong(System.getProperty("de.atlasmc.util.sql.defaultConnectionPoolFetchTimeout"), 500);
 	}
 	
 	private ConnectionPoolDataSource source;

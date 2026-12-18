@@ -8,6 +8,10 @@
 		<version>${revision}</version>
 	</parent>
 	<artifactId>atlas-common-core</artifactId>
+	<properties>
+		<log4j.version>2.26.1</log4j.version>
+		<jackson.version>2.22.3</jackson.version>
+	</properties>
 	<build>
 		<plugins>
 			<plugin>
@@ -24,7 +28,7 @@
 						<path>
 							<groupId>org.apache.logging.log4j</groupId>
 							<artifactId>log4j-core</artifactId>
-							<version>2.26.1</version>
+							<version>${log4j.version}</version>
 						</path>
 					</annotationProcessorPaths>
 				</configuration>
@@ -40,18 +44,18 @@
 		<dependency>
 			<groupId>org.apache.logging.log4j</groupId>
 			<artifactId>log4j-core</artifactId>
-			<version>2.26.1</version>
+			<version>${log4j.version}</version>
 		</dependency>
 		<!-- Jackson is required for loading log4j configuration -->
 		<dependency>
 			<groupId>com.fasterxml.jackson.core</groupId>
 			<artifactId>jackson-databind</artifactId>
-			<version>2.22.3</version>
+			<version>${jackson.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>com.fasterxml.jackson.dataformat</groupId>
 			<artifactId>jackson-dataformat-yaml</artifactId>
-			<version>2.22.3</version>
+			<version>${jackson.version}</version>
 		</dependency>
 	</dependencies>
 </project>

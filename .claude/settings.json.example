@@ -1,0 +1,47 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__eclipse__eclipse_get_problems",
+      "mcp__eclipse__eclipse_mark_problems",
+      "mcp__eclipse__eclipse_refresh",
+      "mcp__eclipse__eclipse_build",
+      "mcp__eclipse__eclipse_get_build_status",
+      "mcp__eclipse__eclipse_wait_until_quiet",
+      "mcp__eclipse__eclipse_find_references",
+      "mcp__eclipse__eclipse_get_type_hierarchy",
+      "mcp__eclipse__eclipse_get_call_hierarchy",
+      "mcp__eclipse__eclipse_get_outline",
+      "mcp__eclipse__eclipse_get_source",
+      "mcp__eclipse__eclipse_search_types",
+      "mcp__eclipse__eclipse_list_declarations",
+      "mcp__eclipse__eclipse_list_projects",
+      "mcp__eclipse__eclipse_get_classpath",
+      "mcp__eclipse__eclipse_get_project_dependencies",
+      "mcp__eclipse__eclipse_get_test_results"
+    ],
+    "deny": [
+      "mcp__eclipse__eclipse_run_command",
+      "mcp__eclipse__eclipse_write_file",
+      "mcp__eclipse__eclipse_edit_file",
+      "mcp__eclipse__eclipse_delete",
+      "mcp__eclipse__eclipse_rename",
+      "mcp__eclipse__eclipse_revert_files",
+      "mcp__eclipse__eclipse_restore_local_history",
+      "mcp__eclipse__eclipse_checkout",
+      "mcp__eclipse__eclipse_fetch_pull_request",
+      "mcp__eclipse__eclipse_remove_project",
+      "mcp__eclipse__eclipse_set_preference",
+      "mcp__eclipse__eclipse_set_java_version",
+      "mcp__eclipse__eclipse_install",
+      "mcp__eclipse__eclipse_install_bundle",
+      "mcp__eclipse__eclipse_uninstall",
+      "mcp__eclipse__eclipse_update",
+      "mcp__eclipse__eclipse_add_repository",
+      "mcp__eclipse__eclipse_substitute_bundle",
+      "mcp__eclipse__eclipse_hot_code_replace",
+      "mcp__eclipse__eclipse_restart",
+      "mcp__eclipse__eclipse_exit",
+      "mcp__eclipse__eclipse_clear_log"
+    ]
+  }
+}

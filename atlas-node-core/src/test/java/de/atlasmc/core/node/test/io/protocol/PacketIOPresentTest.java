@@ -22,22 +22,22 @@ public class PacketIOPresentTest {
 
 	@Test
 	public void testProtocolPlay() throws Exception {
-		testIDs(PacketPlay.class, "de.atlascore.io.protocol.play");
+		testIDs(PacketPlay.class, "de.atlasmc.core.node.io.protocol.play");
 	}
 	
 	@Test
 	public void testProtocolStatus() throws Exception {
-		testIDs(PacketStatus.class, "de.atlascore.io.protocol.status");
+		testIDs(PacketStatus.class, "de.atlasmc.core.node.io.protocol.status");
 	}
 	
 	@Test
 	public void testProtocolLogin() throws Exception {
-		testIDs(PacketLogin.class, "de.atlascore.io.protocol.login");
+		testIDs(PacketLogin.class, "de.atlasmc.core.node.io.protocol.login");
 	}
 	
 	@Test
 	public void testProtocolConfiguration() throws Exception {
-		testIDs(PacketConfiguration.class, "de.atlascore.io.protocol.configuration");
+		testIDs(PacketConfiguration.class, "de.atlasmc.core.node.io.protocol.configuration");
 	}
 	
 	public void testIDs(Class<?> clazz, String pathToPacketPackage) throws Exception {

@@ -2,6 +2,9 @@ package de.atlasmc.network;
 
 import de.atlasmc.util.annotation.ThreadSafe;
 
+/**
+ * Some general informations of the network
+ */
 @ThreadSafe
 public interface NetworkStats {
 	

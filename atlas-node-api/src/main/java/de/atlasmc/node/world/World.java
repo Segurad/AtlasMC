@@ -13,7 +13,7 @@ import de.atlasmc.node.server.InternalServer;
 import de.atlasmc.node.sound.SoundListener;
 import de.atlasmc.node.world.entitytracker.EntityTracker;
 import de.atlasmc.node.world.particle.ParticleListener;
-import de.atlasmc.tick.Tickable;
+import de.atlasmc.threads.Tickable;
 import de.atlasmc.util.annotation.NotNull;
 import de.atlasmc.util.annotation.Nullable;
 

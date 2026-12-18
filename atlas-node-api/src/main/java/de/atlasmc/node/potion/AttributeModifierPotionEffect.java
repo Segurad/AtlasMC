@@ -28,7 +28,6 @@ public interface AttributeModifierPotionEffect extends PotionEffect {
 	@NotNull
 	Attribute getAttribute();
 	
-	@NotNull
 	double getValue();
 	
 }

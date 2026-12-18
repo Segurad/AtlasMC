@@ -23,7 +23,7 @@ public class TestMetaDataFieldsAndMethods implements Consumer<Class<?>> {
 	@Test
 	void test() throws ClassNotFoundException {
 		ContainerFactoryLoader.loadContainerFactories();
-		ReflectionUtil.getClassesInPacket("de.atlascore.entity", this);
+		ReflectionUtil.getClassesInPacket("de.atlasmc.core.node.entity", this);
 	}
 
 	@Override

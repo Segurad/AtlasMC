@@ -4,12 +4,19 @@ import java.util.Collection;
 import java.util.Set;
 
 import de.atlasmc.NamespacedKey.Namespaced;
+import de.atlasmc.plugin.PluginDataHolder;
 import de.atlasmc.plugin.PluginHandle;
 import de.atlasmc.registry.RegistryHolder.Target;
 import de.atlasmc.util.annotation.NotNull;
 import de.atlasmc.util.annotation.Nullable;
 
-public interface Registry<T> extends Namespaced {
+/**
+ * Registries store objects by a given {@link CharSequence} as key.
+ * @implSpec the stored key has to be a String any given {@link CharSequence} for storing must be converted to a String.
+ * Retrieval from the registry may happen with any {@link CharSequence} implementation that supports equality to Strings.
+ * @param <T>
+ */
+public interface Registry<T> extends Namespaced, PluginDataHolder {
 	
 	@Nullable
 	T getDefault();
@@ -67,7 +74,5 @@ public interface Registry<T> extends Namespaced {
 	
 	@NotNull
 	Collection<RegistryEntry<T>> getPluginEntries(PluginHandle plugin);
-	
-	boolean removePluginEntries(PluginHandle plugin);
 	
 }

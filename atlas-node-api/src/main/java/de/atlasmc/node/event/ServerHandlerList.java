@@ -14,7 +14,6 @@ import de.atlasmc.event.HandlerList;
 import de.atlasmc.event.Listener;
 import de.atlasmc.network.server.ServerGroup;
 import de.atlasmc.node.server.InternalServer;
-import de.atlasmc.plugin.Plugin;
 import de.atlasmc.plugin.PluginHandle;
 import de.atlasmc.util.annotation.NotNull;
 
@@ -108,33 +107,10 @@ public class ServerHandlerList extends HandlerList {
 	}
 	
 	@Override
-	public void unregisterAllListener(Plugin plugin) {
-		Objects.requireNonNull("plugin");
-		try {
-			modLock.lock();
-			if (defaultExecutor != null && defaultExecutor.plugin.getPlugin() == plugin)
-				defaultExecutor = null;
-			globalExecutors = super.internalUnregister(plugin, globalExecutors, true);
-			super.internalUnregister(plugin, serverExecutors, true);
-			super.internalUnregister(plugin, groupExecutors, true);
-		} finally {
-			modLock.unlock();
-		}
-	}
-	
-	@Override
-	public void unregisterListener(PluginHandle plugin) {
-		Objects.requireNonNull("plugin");
-		try {
-			modLock.lock();
-			if (defaultExecutor != null && defaultExecutor.plugin == plugin)
-				defaultExecutor = null;
-			globalExecutors = super.internalUnregister(plugin, globalExecutors, false);
-			super.internalUnregister(plugin, serverExecutors, false);
-			super.internalUnregister(plugin, groupExecutors, false);
-		} finally {
-			modLock.unlock();
-		}
+	protected boolean internalUnregister(PluginHandle plugin, boolean byPlugin) {
+		return super.internalUnregister(plugin, byPlugin) |
+				super.internalUnregister(plugin, serverExecutors, byPlugin) |
+				super.internalUnregister(plugin, groupExecutors, byPlugin);
 	}
 	
 	public static void unregisterServer(InternalServer server) {

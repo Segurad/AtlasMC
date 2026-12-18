@@ -5,7 +5,7 @@ import de.atlasmc.node.Location;
 import de.atlasmc.node.io.protocol.PlayerConnection;
 
 @DefaultPacketID(packetID = PacketPlay.IN_SET_PLAYER_POSITION, definition = "move_player_pos")
-public class PacketInSetPlayerPosition extends PacketInSetPlayerMoveFlags implements PacketPlayIn {
+public class PacketInSetPlayerPosition extends PacketInSetPlayerMoveFlags {
 
 	public double x;
 	public double feetY;

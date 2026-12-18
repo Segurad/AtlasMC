@@ -6,7 +6,6 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 import de.atlasmc.io.PacketUtil;
-import de.atlasmc.io.ProtocolException;
 import de.atlasmc.io.codec.StreamCodec;
 import de.atlasmc.registry.ProtocolRegistryValue;
 import de.atlasmc.registry.RegistryKey;
@@ -45,9 +44,7 @@ public class VarIntRegistryOrCodecField<T, V extends ProtocolRegistryValue> exte
 		if (id == 0) {
 			value = codec.deserialize(null, buf, context);
 		} else {
-			value = registry.getValue(id - 1);
-			if (value == null)
-				throw new ProtocolException("No registry (" + registry + ") value found with id: " + id);
+			value = registry.getValueSafe(id - 1);
 		}
 		set.accept(type, value);
 	}

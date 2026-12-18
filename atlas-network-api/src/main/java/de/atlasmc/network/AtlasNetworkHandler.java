@@ -6,10 +6,11 @@ import java.util.UUID;
 
 import de.atlasmc.io.connection.ConnectionHandler;
 import de.atlasmc.network.io.MasterClient;
+import de.atlasmc.network.io.request.RequestManager;
 import de.atlasmc.network.permission.PermissionManager;
 import de.atlasmc.network.player.ProfileManager;
 import de.atlasmc.network.server.ServerManager;
-import de.atlasmc.tick.Tickable;
+import de.atlasmc.threads.Tickable;
 import de.atlasmc.util.annotation.NotNull;
 
 public interface AtlasNetworkHandler extends Tickable {
@@ -57,5 +58,8 @@ public interface AtlasNetworkHandler extends Tickable {
 	
 	@NotNull
 	MasterClient getMasterClient();
+
+	@NotNull
+	RequestManager getRequestManager();
 	
 }

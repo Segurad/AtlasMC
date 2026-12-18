@@ -1,7 +1,6 @@
 package de.atlasmc.node.world;
 
 import de.atlasmc.NamespacedKey;
-import de.atlasmc.NamespacedKey.Namespaced;
 import de.atlasmc.nbt.codec.NBTCodec;
 import de.atlasmc.nbt.codec.NBTCodecs;
 import de.atlasmc.nbt.codec.NBTSerializable;
@@ -9,7 +8,7 @@ import de.atlasmc.registry.ProtocolRegistryValueBase;
 import de.atlasmc.util.annotation.NotNull;
 import de.atlasmc.util.annotation.Nullable;
 
-public class Dimension extends ProtocolRegistryValueBase implements NBTSerializable, Namespaced {
+public class Dimension extends ProtocolRegistryValueBase implements NBTSerializable {
 	
 	@NotNull
 	public static final NBTCodec<Dimension> 

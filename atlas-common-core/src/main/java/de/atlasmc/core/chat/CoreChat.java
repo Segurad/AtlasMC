@@ -1,49 +1,57 @@
 package de.atlasmc.core.chat;
 
+import java.util.Objects;
+
 import de.atlasmc.chat.Chat;
 import de.atlasmc.chat.ChatUtil;
 import de.atlasmc.chat.component.ChatComponent;
 import de.atlasmc.util.CloneException;
 
 public class CoreChat implements Chat {
-	
-	private String json;
-	private String legacy;
-	
-	public CoreChat(String json, String legacy) {
-		if (json == null && legacy == null)
-			throw new IllegalArgumentException("Only json or legacy may be null not both!");
-		this.json = json;
+
+	/**
+	 * The text as given on construction, used for equality
+	 */
+	private final String snbt;
+	private final String legacy;
+	/**
+	 * Lazily converted text
+	 */
+	private volatile String convertedSNBT;
+	private volatile String convertedLegacy;
+
+	public CoreChat(String snbt, String legacy) {
+		if (snbt == null && legacy == null)
+			throw new IllegalArgumentException("Only snbt or legacy may be null not both!");
+		this.snbt = snbt;
 		this.legacy = legacy;
 	}
-	
+
 	@Override
 	public String toLegacyText() {
-		if (legacy == null) {
-			synchronized (this) {
-				if (legacy == null)
-					legacy = ChatUtil.snbtToLegacy(json);
-			}
-		}
-		return legacy;
+		if (legacy != null)
+			return legacy;
+		String converted = convertedLegacy;
+		if (converted == null)
+			convertedLegacy = converted = ChatUtil.snbtToLegacy(snbt);
+		return converted;
 	}
-	
+
 	@Override
 	public String toSNBTText() {
-		if (json == null) {
-			synchronized (this) {
-				if (json == null)
-					json = ChatUtil.legacyToSNBT(json);
-			}
-		}
-		return json;
+		if (snbt != null)
+			return snbt;
+		String converted = convertedSNBT;
+		if (converted == null)
+			convertedSNBT = converted = ChatUtil.legacyToSNBT(legacy);
+		return converted;
 	}
-	
+
 	@Override
 	public String toText() {
-		return json != null ? json : legacy;
+		return snbt != null ? snbt : legacy;
 	}
-	
+
 	@Override
 	public String toString() {
 		return toText();
@@ -51,45 +59,29 @@ public class CoreChat implements Chat {
 
 	@Override
 	public int hashCode() {
-		final int prime = 31;
-		int result = 1;
-		result = prime * result + ((json == null) ? 0 : json.hashCode());
-		result = prime * result + ((legacy == null) ? 0 : legacy.hashCode());
-		return result;
+		return Objects.hash(snbt, legacy);
 	}
 
 	@Override
 	public boolean equals(Object obj) {
 		if (this == obj)
 			return true;
-		if (obj == null)
-			return false;
-		if (getClass() != obj.getClass())
+		if (obj == null || getClass() != obj.getClass())
 			return false;
 		CoreChat other = (CoreChat) obj;
-		if (json == null) {
-			if (other.json != null)
-				return false;
-		} else if (!json.equals(other.json))
-			return false;
-		if (legacy == null) {
-			if (other.legacy != null)
-				return false;
-		} else if (!legacy.equals(other.legacy))
-			return false;
-		return true;
+		return Objects.equals(snbt, other.snbt) && Objects.equals(legacy, other.legacy);
 	}
 
 	@Override
 	public boolean hasLegacy() {
-		return legacy != null;
+		return legacy != null || convertedLegacy != null;
 	}
 
 	@Override
 	public boolean hasSNBT() {
-		return json != null;
+		return snbt != null || convertedSNBT != null;
 	}
-	
+
 	@Override
 	public CoreChat clone() {
 		try {
@@ -98,21 +90,19 @@ public class CoreChat implements Chat {
 			throw new CloneException(e);
 		}
 	}
-	
+
 	@Override
 	public String toRawText() {
-		if (json != null)
-			return ChatUtil.snbtToRawText(json);
-		if (legacy != null)
-			return ChatUtil.legacyToRawText(legacy);
-		return "";
+		if (snbt != null)
+			return ChatUtil.snbtToRawText(snbt);
+		return ChatUtil.legacyToRawText(legacy);
 	}
 
 	@Override
 	public ChatComponent toComponent() {
 		return ChatUtil.toComponent(this);
 	}
-	
+
 	@Override
 	public boolean isComponent() {
 		return false;
